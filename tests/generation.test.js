@@ -82,6 +82,29 @@ async function main() {
   code = await gen([{ type: 'lb_pen_color', fields: { COLOR: '#22c55e' } }]);
   ok(code.indexOf('#22c55e') >= 0, 'pen color passes through');
 
+  code = await gen([{ type: 'lb_pen_hue', numInputs: { H: 180 } }]);
+  ok(code.indexOf('await __rt.setPenHue(__s, 180)') >= 0, 'pen hue block');
+
+  code = await gen([{ type: 'lb_pen_rgb', numInputs: { R: 10, G: 20, B: 30 } }]);
+  ok(code.indexOf('await __rt.setPenRGB(__s, 10, 20, 30)') >= 0, 'pen rgb block');
+
+  code = await gen([{ type: 'lb_current', fields: { PART: 'hour' } }]);
+  ok(code.indexOf('__rt.currentNow("hour")') >= 0, 'current-now block');
+
+  code = await gen([{ type: 'lb_when_timer', numInputs: { SECS: 5 } }]);
+  ok(code.indexOf("__rt.on('when:timer:' + (5)") >= 0, 'when-timer hat, got: ' + code);
+
+  {
+    const ws = new Blockly.Workspace();
+    const v1 = ws.createVariable('نقاط');
+    const b1 = ws.newBlock('lb_show_monitor'); b1.setFieldValue(v1.getId(), 'VAR');
+    const b2 = ws.newBlock('lb_hide_monitor'); b2.setFieldValue(v1.getId(), 'VAR');
+    code = jg.workspaceToCode(ws);
+    ok(code.indexOf('await __rt.setMonitor("' + v1.getId() + '", true)') >= 0, 'show monitor block, got: ' + code);
+    ok(code.indexOf('await __rt.setMonitor("' + v1.getId() + '", false)') >= 0, 'hide monitor block');
+    ws.dispose();
+  }
+
   // الإجراءات تصبح async واستدعاؤها بـ await
   {
     const ws = new Blockly.Workspace();
@@ -203,6 +226,167 @@ async function main() {
     await r.greenFlag();
     ok(JSON.stringify(rt4.vars['list1']) === '[1,2,9]', 'list create + insert end-to-end');
     ok(sp4.bubble && sp4.bubble.text === '3', 'list length reported via say');
+  }
+
+  // لبنات القوائم العربية (أسلوب سكراتش) من البداية للنهاية
+  {
+    const ws = new Blockly.Workspace();
+    ws.createVariable('قائمتي', 'list', 'list2');
+    const flag = ws.newBlock('lb_flag');
+    function num(n) { const b = ws.newBlock('math_number'); b.setFieldValue(String(n), 'NUM'); return b; }
+    function txt(s) { const b = ws.newBlock('text'); b.setFieldValue(s, 'TEXT'); return b; }
+    const add = ws.newBlock('lb_list_add'); add.setFieldValue('list2', 'LIST');
+    add.getInput('VALUE').connection.connect(txt('تفاحة').outputConnection);
+    const add2 = ws.newBlock('lb_list_add'); add2.setFieldValue('list2', 'LIST');
+    add2.getInput('VALUE').connection.connect(txt('موز').outputConnection);
+    const rep = ws.newBlock('lb_list_replace'); rep.setFieldValue('list2', 'LIST');
+    rep.getInput('NUM').connection.connect(num(1).outputConnection);
+    rep.getInput('VALUE').connection.connect(txt('عنب').outputConnection);
+    const sayItem = ws.newBlock('lb_say');
+    const it = ws.newBlock('lb_list_item'); it.setFieldValue('list2', 'LIST');
+    it.getInput('NUM').connection.connect(num(1).outputConnection);
+    sayItem.getInput('TEXT').connection.connect(it.outputConnection);
+    const sayLen = ws.newBlock('lb_say');
+    const ln = ws.newBlock('lb_list_length'); ln.setFieldValue('list2', 'LIST');
+    sayLen.getInput('TEXT').connection.connect(ln.outputConnection);
+    flag.getInput('DO').connection.connect(add.previousConnection);
+    add.nextConnection.connect(add2.previousConnection);
+    add2.nextConnection.connect(rep.previousConnection);
+    rep.nextConnection.connect(sayItem.previousConnection);
+    sayItem.nextConnection.connect(sayLen.previousConnection);
+    const c = jg.workspaceToCode(ws);
+    ok(c.indexOf('__rt.listGet("list2")') >= 0, 'list blocks route through __rt.listGet');
+    const rt5 = new RT.Runtime({ testMode: true });
+    const sp5 = rt5.addSprite({ name: 'ر' });
+    const fn5 = new AsyncFn('__rt', c + '; return __rt;');
+    const r5 = await fn5(rt5);
+    await r5.greenFlag();
+    ok(JSON.stringify(rt5.vars['list2']) === '["عنب","موز"]', 'add + replace produce the expected list');
+    ok(sp5.bubble && sp5.bubble.text === '2', 'list length after ops is 2');
+    // دوال إخبارية أخرى
+    const idx = ws.newBlock('lb_list_index'); idx.setFieldValue('list2', 'LIST');
+    idx.getInput('VALUE').connection.connect(txt('موز').outputConnection);
+    jg.init(ws);
+    ok(jg.blockToCode(idx)[0].indexOf('findIndex') >= 0, 'index reporter generator');
+    const cont = ws.newBlock('lb_list_contains'); cont.setFieldValue('list2', 'LIST');
+    cont.getInput('VALUE').connection.connect(txt('عنب').outputConnection);
+    const contCode = jg.blockToCode(cont)[0];
+    const fnC = new AsyncFn('__rt', 'return ' + contCode + ';');
+    ok((await fnC(rt5)) === true, 'contains reporter evaluates true for عنب');
+    // حذف خارج المدى لا يفعل شيئاً (دلالات سكراتش)
+    const del = ws.newBlock('lb_list_delete'); del.setFieldValue('list2', 'LIST');
+    del.getInput('NUM').connection.connect(num(99).outputConnection);
+    const fnD = new AsyncFn('__rt', jg.blockToCode(del) + '; return __rt;');
+    const rd = await fnD(rt5);
+    ok(rd.vars['list2'].length === 2, 'out-of-range delete is a no-op');
+  }
+
+  // استشعار الألوان
+  code = await gen([{ type: 'lb_touching_color', fields: { COLOR: '#ef4444' } }]);
+  ok(code.indexOf('__rt.touchingColor(__s, "#ef4444")') >= 0, 'touching-color generator');
+  code = await gen([{ type: 'lb_color_touching', fields: { COLOR: '#3b82f6', COLOR2: '#ef4444' } }]);
+  ok(code.indexOf('__rt.colorTouchingColor(__s, "#3b82f6", "#ef4444")') >= 0, 'color-touching-color generator');
+  {
+    // بدون محرك رسم (Node) يكون الجواب false؛ ومع مسبار مزيّف تمر القيمة إلى الكتل
+    const rt9 = new RT.Runtime({ testMode: true });
+    const sp9 = rt9.addSprite({ name: 'ر' });
+    ok(rt9.touchingColor(sp9, '#ef4444') === false, 'touchingColor is false without a renderer');
+    let probeArgs = null;
+    rt9.colorProbe = function (s, h1, h2) { probeArgs = [s.name, h1, h2]; return true; };
+    ok(rt9.touchingColor(sp9, '#ef4444') === true, 'touchingColor uses the injected probe');
+    ok(JSON.stringify(probeArgs) === '["ر","#ef4444",null]', 'probe receives sprite and color');
+    ok(rt9.colorTouchingColor(sp9, '#111827', '#ffffff') === true && probeArgs[2] === '#ffffff', 'colorTouchingColor passes both colors');
+  }
+
+  // وضع السحب + أيام 2000 + خاصية كائن
+  code = await gen([{ type: 'lb_drag_mode', fields: { MODE: 'nodrag' } }]);
+  ok(code.indexOf('__rt.setDragMode(__s, "nodrag")') >= 0, 'drag-mode generator');
+  code = await gen([{ type: 'lb_days2000' }]);
+  ok(code.indexOf('__rt.daysSince2000()') >= 0, 'days-since-2000 generator');
+  code = await gen([{ type: 'lb_sprite_prop', fields: { TARGET: 'روبوت 1', PROP: 'x' } }]);
+  ok(code.indexOf('__rt.spriteProp("روبوت 1", "x")') >= 0, 'sprite-prop generator');
+  {
+    const rt8 = new RT.Runtime({ testMode: true });
+    const sa = rt8.addSprite({ name: 'أول', x: 33, y: -12, dir: 100, size: 80 });
+    const sb = rt8.addSprite({ name: 'ثان', x: 7 });
+    ok(rt8.spriteProp('أول', 'x') === 33 && rt8.spriteProp('أول', 'y') === -12, 'spriteProp reads x/y');
+    ok(rt8.spriteProp('أول', 'dir') === 100 && rt8.spriteProp('أول', 'size') === 80, 'spriteProp reads dir/size');
+    ok(rt8.spriteProp('أول', 'costume') === 1 && rt8.spriteProp('أول', 'name') === 'أول', 'spriteProp reads costume/name');
+    ok(rt8.spriteProp('مفقود', 'x') === 33, 'unknown sprite falls back to first sprite');
+    await rt8.setDragMode(sb, 'nodrag');
+    ok(sb.draggable === false && sa.draggable !== false, 'setDragMode sets the flag on that sprite only');
+    await rt8.setDragMode(sb, 'drag');
+    ok(sb.draggable === true, 'setDragMode re-enables dragging');
+    const d = rt8.daysSince2000();
+    ok(d > 9800 && d < 11000, 'daysSince2000 in a sane range for 2026');
+  }
+
+  // حدث النقر على المسرح + مراسل زر الفأرة
+  code = await gen([{ type: 'lb_stage_click' }]);
+  ok(code.indexOf("__rt.on('stageclick'") >= 0, 'stage-click hat registers stageclick handler');
+  code = await gen([{ type: 'lb_mouse_down' }]);
+  ok(code.indexOf('__rt.mouseDown()') >= 0, 'mouse-down reporter generator');
+  {
+    // تشغيل كامل: نقرة المسرح تشغّل المعالج لكل كائن بسياقه (دلالات سكراتش)
+    const ws = new Blockly.Workspace();
+    const hat = ws.newBlock('lb_stage_click');
+    const cx = ws.newBlock('lb_change_x');
+    const n1 = ws.newBlock('math_number'); n1.setFieldValue('5', 'NUM');
+    cx.getInput('DX').connection.connect(n1.outputConnection);
+    hat.getInput('DO').connection.connect(cx.previousConnection);
+    const c = jg.workspaceToCode(ws);
+    const rt7 = new RT.Runtime({ testMode: true });
+    const s1 = rt7.addSprite({ name: 'أ' }); const s2 = rt7.addSprite({ name: 'ب' });
+    const fn7 = new AsyncFn('__rt', c + '; return __rt;');
+    const r7 = await fn7(rt7);
+    s1.x = 0; s2.x = 0;
+    r7.sprites.forEach(function (s) { r7.emit('stageclick', s); });
+    await new Promise(function (res) { setTimeout(res, 20); });
+    ok(s1.x === 5 && s2.x === 5, 'stage click runs the handler once per sprite with its own context');
+  }
+
+  // لبناتي: إجراءات مخصصة غير متزامنة (انتظار + وسائط)
+  {
+    const ws = new Blockly.Workspace();
+    const def = ws.newBlock('procedures_defnoreturn');
+    def.setFieldValue('اقفز', 'NAME');
+    const argVar = ws.createVariable('عدد', '', 'arg1');
+    def.arguments_ = ['عدد'];
+    def.argumentVarModels_ = [argVar];
+    if (def.updateShape_) def.updateShape_();
+    // جسم اللبنة: انتظر 1 ثم غيّر س بمقدار الوسيط
+    const w1 = ws.newBlock('lb_wait');
+    const n1 = ws.newBlock('math_number'); n1.setFieldValue('1', 'NUM');
+    w1.getInput('SECS').connection.connect(n1.outputConnection);
+    const cx = ws.newBlock('lb_change_x');
+    const gv = ws.newBlock('variables_get'); gv.setFieldValue('arg1', 'VAR');
+    cx.getInput('DX').connection.connect(gv.outputConnection);
+    def.getInput('STACK').connection.connect(w1.previousConnection);
+    w1.nextConnection.connect(cx.previousConnection);
+    const flag = ws.newBlock('lb_flag');
+    const call = ws.newBlock('procedures_callnoreturn');
+    call.setFieldValue('اقفز', 'NAME');
+    call.setProcedureParameters_(['عدد'], ['arg1']);
+    const n7 = ws.newBlock('math_number'); n7.setFieldValue('7', 'NUM');
+    call.getInput('ARG0').connection.connect(n7.outputConnection);
+    flag.getInput('DO').connection.connect(call.previousConnection);
+    const c = jg.workspaceToCode(ws);
+    ok(c.indexOf('async function __proc_') >= 0, 'procedure def generates an async function');
+    ok(c.indexOf('await __proc_') >= 0, 'procedure call awaits');
+    const rt6 = new RT.Runtime({ testMode: true });
+    const sp6 = rt6.addSprite({ name: 'ر' });
+    const fn6 = new AsyncFn('__rt', c + '; return __rt;');
+    const r6 = await fn6(rt6);
+    await r6.greenFlag();
+    ok(sp6.x === 7, 'procedure with argument moved the sprite by 7');
+    ok(rt6.waitedTotal >= 1, 'wait inside a procedure works (async def)');
+    ok(rt6.vars['arg1'] === undefined, 'procedure argument does not leak into global vars');
+    // تعريفان باسمين عربيين متشابهين لا يتصادمان (اسم JS من معرّف اللبنة)
+    const def2 = ws.newBlock('procedures_defnoreturn');
+    def2.setFieldValue('اقفز2', 'NAME');
+    const c2 = jg.workspaceToCode(ws);
+    const names = c2.match(/async function __proc_[a-zA-Z0-9_]+/g) || [];
+    ok(names.length === 2 && names[0] !== names[1], 'two defs get distinct JS names');
   }
 
   // لبنات إخبارية جديدة

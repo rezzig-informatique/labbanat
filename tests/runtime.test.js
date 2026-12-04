@@ -65,6 +65,61 @@ async function main() {
     ok(rt.penStrokes.length === 0, 'clearPen empties strokes');
   }
 
+  // ألوان القلم الحرة (درجة اللون + RGB)
+  {
+    const rt = new RT.Runtime({ testMode: true });
+    const s = rt.addSprite({});
+    await rt.setPenHue(s, 0);
+    ok(s.pen.color === '#ff0000', 'hue 0 = red, got ' + s.pen.color);
+    await rt.setPenHue(s, 120);
+    ok(s.pen.color === '#00ff00', 'hue 120 = green, got ' + s.pen.color);
+    await rt.setPenHue(s, 240);
+    ok(s.pen.color === '#0000ff', 'hue 240 = blue, got ' + s.pen.color);
+    await rt.setPenHue(s, -120);
+    ok(s.pen.color === '#0000ff', 'hue -120 wraps to 240, got ' + s.pen.color);
+    await rt.setPenHue(s, 480);
+    ok(s.pen.color === '#00ff00', 'hue 480 wraps to 120, got ' + s.pen.color);
+    await rt.setPenRGB(s, 300, -5, 128.4);
+    ok(s.pen.color === '#ff0080', 'rgb clamps and rounds, got ' + s.pen.color);
+    await rt.setPenRGB(s, 0, 0, 0);
+    ok(s.pen.color === '#000000', 'rgb zero, got ' + s.pen.color);
+  }
+
+  // لبنة «الآن» + حدث تجاوز المؤقت
+  {
+    const rt = new RT.Runtime({ testMode: true });
+    const d = new Date();
+    ok(rt.currentNow('year') === d.getFullYear(), 'current year');
+    ok(rt.currentNow('month') === d.getMonth() + 1, 'current month');
+    ok(rt.currentNow('weekday') >= 1 && rt.currentNow('weekday') <= 7, 'weekday in 1..7');
+    ok(rt.currentNow('???') === 0, 'unknown part = 0');
+
+    let fired = 0;
+    rt.on('when:timer:0.5', async function () { fired++; });
+    rt.timerStart -= 1000; // كأن ثانية مرّت
+    await rt.tick();
+    ok(fired === 1, 'timer watcher fired once, got ' + fired);
+    await rt.tick();
+    ok(fired === 1, 'timer watcher does not refire while above, got ' + fired);
+    rt.timerStart = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    await rt.tick(); // المؤقت الآن تحت العتبة -> إعادة تسليح
+    rt.timerStart -= 1000;
+    await rt.tick();
+    ok(fired === 2, 'timer watcher refires after re-arm, got ' + fired);
+  }
+
+  // عدادات المتغيرات من اللبنات
+  {
+    const rt = new RT.Runtime({ testMode: true });
+    await rt.setMonitor('var123', true);
+    ok(rt.monitors['var123'] === true, 'monitor shown via block');
+    await rt.setMonitor('var123', false);
+    ok(!rt.monitors['var123'], 'monitor hidden via block');
+    await rt.setMonitor('', true);
+    ok(Object.keys(rt.monitors).length === 0, 'empty var id ignored');
+    const data = JSON.parse(JSON.stringify(rt.toJSON ? rt.toJSON() : {}));
+  }
+
   // الختم
   {
     const rt = new RT.Runtime({ testMode: true });
@@ -300,6 +355,30 @@ async function main() {
     await rt.showPad(true);
     await rt.showPad(false);
     ok(calls.length === 2 && calls[0] === true && calls[1] === false, 'showPad toggles onpad callback');
+  }
+
+  // حالة زر الفأرة
+  {
+    const rt = new RT.Runtime({ testMode: true });
+    ok(rt.mouseDown() === false, 'mouseDown defaults to false');
+    rt.input.mouseDown = true;
+    ok(rt.mouseDown() === true, 'mouseDown reflects input state');
+  }
+
+  // القوائم: listGet يهيئ مصفوفة فارغة ويحفظها في vars، وتُحفظ في المشروع
+  {
+    const rt = new RT.Runtime({ testMode: true });
+    const L = rt.listGet('L1');
+    ok(Array.isArray(L) && L.length === 0, 'listGet initializes an empty array');
+    L.push('أ'); L.push(2);
+    ok(rt.vars['L1'] === L, 'list is stored in rt.vars (watchers read it)');
+    ok(rt.listGet('L1') === L, 'listGet does not reset an existing array');
+    rt.vars['L2'] = 'لست قائمة';
+    ok(Array.isArray(rt.listGet('L2')), 'listGet repairs a non-array value');
+    const snap = rt.serialize();
+    const rt2 = new RT.Runtime({ testMode: true });
+    rt2.loadState(snap);
+    ok(JSON.stringify(rt2.vars['L1']) === '["أ",2]', 'lists survive save/load round trip');
   }
 
   console.log('\nنجحت كل الاختبارات: ' + passed + '/' + passed);
