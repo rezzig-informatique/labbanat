@@ -1,6 +1,6 @@
 {
   "name": "labbanat",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "لبنات — برنامج برمجة باللبنات للأطفال، عربي بالكامل ويعمل دون إنترنت",
   "main": "electron/main.js",
   "license": "MIT",

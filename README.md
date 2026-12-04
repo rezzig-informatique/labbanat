@@ -9,11 +9,11 @@
 
 | | |
 |---|---|
-| ![مساحة العمل — لبنات عربية ومسرح / Workspace](docs/screenshots/workspace.png) | ![عدادات المتغيرات / Variable monitors](docs/screenshots/monitors.png) |
-| ![محرر الرسم الداخلي / Paint editor](docs/screenshots/paint.png) | ![أزرار اللمس للهاتف / Touch gamepad](docs/screenshots/gamepad.png) |
-| ![لبنات الساعة / Clock blocks](docs/screenshots/clock.png) | ![المشاهدون / Watchers](docs/screenshots/watchers.png) |
+| ![مساحة العمل / Workspace](docs/screenshots/workspace.png) | ![عدادات المتغيرات / Monitors](docs/screenshots/monitors.png) |
+| ![محرر الرسم / Paint editor](docs/screenshots/paint.png) | ![أزرار اللمس / Touch gamepad](docs/screenshots/gamepad.png) |
+| ![لبنات الساعة / Clock](docs/screenshots/clock.png) | ![المشاهدون / Watchers](docs/screenshots/watchers.png) |
 | ![القوائم / Lists](docs/screenshots/lists.png) | ![اللبنات المخصصة / Custom blocks](docs/screenshots/customblocks.png) |
-| ![النقر على المسرح / Stage click](docs/screenshots/stageclick.png) | |
+| ![النقر على المسرح / Stage click](docs/screenshots/stageclick.png) | ![خصائص الكائن / Sprite properties](docs/screenshots/spriteprop.png) |
 
 ## المميزات
 
@@ -48,6 +48,12 @@ npm test             # اختبارات المحرك والتوليد (25 + 16 �
 npm install          # لبناء نسخة سطح المكتب فقط
 npm run dist         # ينتج exe محمول عبر electron-builder
 ```
+
+## الجديد في v1.3
+
+- **لبنة «اجعل هذا الكائن قابلاً للسحب / غير قابل للسحب»** 🖐️: امنع سحب الكائن أثناء اللعب (مثل وضع السحب في سكراتش).
+- **مراسل «خاصية من الكائن»**: اقرأ س، ص، الاتجاه، الحجم، رقم الزي، أو الاسم لأي كائن — أساس ألعاب التفاعل بين الكائنات (مثل مراسل سكراتش «x of Sprite»).
+- **مراسل «أيام منذ عام 2000»** 📆 في فئة الاستشعار.
 
 ## الجديد في v1.2
 
@@ -100,7 +106,7 @@ npm run dist         # ينتج exe محمول عبر electron-builder
 - **مبدّل الخلفيات «🖼️»**: زر بجانب المسرح يغيّر خلفية المسرح فوراً (سماء، ليل، شبكة، رمال، عشب، أبيض، وخلفياتك المرسومة) دون لبنات.
 - إصلاح: زر «🔊 الأصوات» كان لا يفتح لوحة التسجيل في v0.3/v0.4 عند أول نقرة.
 
-## حدود صادقة (v1.2)
+## حدود صادقة (v1.3)
 
 - المشاريع المحفوظة في «مشاريعي» تُخزَّن في متصفح الجهاز نفسه: تبقى بعد إغلاق المتصفح، لكنها خاصة بهذا المتصفح/الجهاز وتُفقد إذا مسحت بيانات الموقع — للأرشفة الدائمة استخدم «💾 حفظ» لتنزيل الملف.
 
@@ -129,6 +135,7 @@ Contains no Scratch code or assets.
 - Run: open `dist/labbanat.html` in Chrome, or use the portable Windows exe (two builds: Win7 SP1+ via Electron 22 / Chromium 108, and Win10/11 via current Electron).
 - Build: `node build.js` (no dependencies), tests: `npm test` (runtime + code-generation suites), desktop: `npm install && npm run dist`.
 - Own code: MIT, by Fateh Rezzig (Rezzig Informatique). Block engine: Blockly 11.2.0 by Google, Apache-2.0 (see NOTICES).
+- v1.3 adds a drag-mode block (make this sprite draggable / not draggable), a sprite-property reporter (x, y, direction, size, costume number, name of any sprite), and a days-since-2000 reporter.
 - v1.2 adds the "when stage clicked" event hat (empty-area clicks only, handler runs per sprite with its own context, exact Scratch semantics) and a "mouse down?" boolean reporter.
 - v1.1 makes custom blocks (procedures) truly usable: definitions compile to async functions and calls await them, so انتظر (wait) and loops work inside a custom block without freezing or breaking the program. Procedure arguments resolve correctly and never leak into global variables, and look-alike Arabic names cannot collide internally. Procedures with return values work async too (a bonus over Scratch).
 - v1.0 adds full Scratch-style lists: a القوائم category with a create-list button, 9 Arabic list blocks with Scratch semantics (1-based indexes, out-of-range no-ops), a scrollable numbered stage watcher whose items you can edit in place (plus an append row), list deletion from the monitors panel, and list persistence in saved projects.
