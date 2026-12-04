@@ -1,0 +1,19 @@
+NOTICES
+=======
+
+لبنات (Labbanat) يستخدم المكونات التالية مفتوحة المصدر:
+
+1) Blockly 11.2.0 — محرك اللبنات المرئية
+   Copyright 2012 Google LLC
+   https://github.com/google/blockly
+   الترخيص: Apache License 2.0
+   نص الرخصة كاملًا في: src/vendor/LICENSE.apache-2.0
+   الملفات المستخدمة: blockly_compressed.js, blocks_compressed.js,
+   javascript_compressed.js, msg/ar.js, media/sprites.png (مضمّنة كـ base64)
+
+   This product includes software developed by Google (Blockly),
+   licensed under the Apache License, Version 2.0.
+
+ملاحظة: هذا البرنامج لا يحتوي أي كود أو أصول (صور/أصوات/علامات) من مشروع
+Scratch التابع لمؤسسة Scratch Foundation / MIT. التشابه في الفكرة العامة
+(البرمجة باللبنات) فقط؛ الأزياء والخلفيات والأصوات هنا مرسومة/مولّدة بكود خاص.
