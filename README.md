@@ -46,10 +46,14 @@
 
 ```bash
 node build.js        # ينتج dist/labbanat.html (ملف واحد، بدون أي اعتماديات)
-npm test             # اختبارات المحرك والتوليد (95 + 108 اختباراً)
+npm test             # اختبارات المحرك والتوليد وسلامة الأمثلة (95 + 108 + 43)
 npm install          # لبناء نسخة سطح المكتب فقط
 npm run dist         # ينتج exe محمول عبر electron-builder
 ```
+
+## الجديد في v1.10.7 (حزمة المستودع فقط)
+
+- لا تغيير في البرنامج نفسه. أضفنا اختباراً جديداً (`tests/examples.test.js`) يتحقق آلياً أن كل نوع لبنة مستعمل في أي مثال جاهز أو قالب الترحيب أو صندوق الأدوات معرّف فعلاً في `src/blocks.js`، وأن لكل لبنة مولّد شيفرة. يفشل البناء فوراً إذا ظهر نوع غير معرّف. جاء هذا بعد بلاغ عن فحص آلي ظنّ خطأً أن لبنة «عندما تتجاوز شدة الصوت» غير معرّفة — وهي معرّفة فعلاً (يؤكده الاختبار الجديد). الاختبارات الآن 95 + 108 + 43.
 
 ## الجديد في v1.10.6 (إصلاحات)
 
@@ -238,12 +242,13 @@ and lists. It contains no Scratch code or assets.
 
 ```bash
 node build.js        # produces dist/labbanat.html (single file, no dependencies)
-npm test             # runtime + code-generation suites (95 + 108 tests)
+npm test             # runtime + code-generation + examples-integrity suites (95 + 108 + 43 tests)
 npm install          # only needed for the desktop build
 npm run dist         # produces a portable exe via electron-builder
 ```
 
 ## What is new, by version
+- v1.10.7 (repo package only, no app change): added `tests/examples.test.js`, an integrity suite that fails the build if any example project, the welcome template, or the toolbox references a block type not defined in `src/blocks.js`, or any lb_ block lacks a code generator. This answers a false-positive report claiming the loudness-hat block was undefined — it is defined (blocks.js:211) and the new test proves it mechanically. Test counts are now 95 + 108 + 43.
 - v1.10.6 fix (continues v1.10.5): saving from the paint editor (new or edited costume, new or edited backdrop) and adding a backdrop from an image were not autosaved either — the drawing was lost on browser close. Both now save immediately inside the project.
 - v1.10.5 fix: sprite changes were not autosaved — adding, deleting or duplicating a sprite, editing its properties (name, position, direction, size, visibility), rotation style, costume change, and dragging a sprite on the stage. Closing the browser right after lost all of it. All of these now save immediately, like block edits.
 - v1.10.4 fix: keys typed inside input fields (the "ask and wait" answer box, on-stage monitor editing, the search box...) leaked into the running program — pressing an arrow while typing an answer moved the sprite and fired "when key pressed" hats. Keys inside fields are now ignored (Scratch behavior); the Ctrl+S / Ctrl+O shortcuts keep working everywhere.

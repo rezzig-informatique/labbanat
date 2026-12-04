@@ -1,13 +1,13 @@
 {
   "name": "labbanat",
-  "version": "1.10.6",
+  "version": "1.10.7",
   "description": "لبنات — برنامج برمجة باللبنات للأطفال، عربي بالكامل ويعمل دون إنترنت",
   "main": "electron/main.js",
   "license": "MIT",
   "author": "Fateh Rezzig — Rezzig Informatique",
   "scripts": {
     "build": "node build.js",
-    "test": "node tests/runtime.test.js && node tests/generation.test.js",
+    "test": "node tests/runtime.test.js && node tests/generation.test.js && node tests/examples.test.js",
     "start": "electron .",
     "dist": "npm run build && electron-builder --win portable"
   },
