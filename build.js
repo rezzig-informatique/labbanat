@@ -29,6 +29,7 @@ const parts = {
   '__BLOCKLY_AR__': safe(read(path.join(VENDOR, 'ar.js')), 'Blockly Arabic messages — Apache-2.0 — (c) Google'),
   '__RUNTIME__': safe(read(path.join(SRC, 'runtime.js')), 'لبنات — محرك التشغيل — MIT'),
   '__BLOCKS__': safe(read(path.join(SRC, 'blocks.js')), 'لبنات — اللبنات العربية — MIT'),
+  '__EXAMPLES__': safe(read(path.join(SRC, 'examples.js')), 'لبنات — مشاريع الأمثلة — MIT'),
   '__APP__': safe(read(path.join(SRC, 'app.js')), 'لبنات — واجهة التطبيق — MIT')
 };
 
@@ -39,7 +40,7 @@ for (const [ph, code] of Object.entries(parts)) {
 
 const license =
   '<!--\n' +
-  '  لبنات (Labbanat) v0.1 — برنامج برمجة باللبنات للأطفال، عربي بالكامل ويعمل دون إنترنت.\n' +
+  '  لبنات (Labbanat) v0.2 — برنامج برمجة باللبنات للأطفال، عربي بالكامل ويعمل دون إنترنت.\n' +
   '  الكود الخاص: فاتح رزيق — رزيق للإعلام الآلي (Rezzig Informatique) — رخصة MIT.\n' +
   '  يستخدم Blockly 13.5.0 (محرك اللبنات) — (c) Google — رخصة Apache-2.0 (انظر ملف NOTICES).\n' +
   '  لا يحتوي أي كود أو أصول من برنامج Scratch.\n' +
