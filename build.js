@@ -21,6 +21,8 @@ function safe(code, name) {
 }
 
 let html = read(path.join(SRC, 'template.html'));
+const VERSION = JSON.parse(read(path.join(__dirname, 'package.json'))).version;
+html = html.split('__VERSION__').join(VERSION);
 
 const parts = {
   '__BLOCKLY_CORE__': safe(read(path.join(VENDOR, 'blockly_compressed.js')), 'Blockly core 13.5.0 — Apache-2.0 — (c) Google'),

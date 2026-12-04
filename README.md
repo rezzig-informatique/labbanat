@@ -5,12 +5,14 @@
 لبنات برنامج لتعليم البرمجة بالسحب والإفلات، مشابه لفكرة سكراتش لكنه مصمم عربياً من الأساس:
 واجهة من اليمين لليسار، لبنات بأسماء عربية، ومتغيرات وقوائم بالعربية. لا يحتوي أي كود أو صور من سكراتش.
 
-## لقطات الشاشة / Screenshots
+## لقطات / Screenshots
 
 | | |
 |---|---|
 | ![مساحة العمل — لبنات عربية ومسرح / Workspace: Arabic blocks and stage](docs/screenshots/workspace.png) | ![عدادات المتغيرات على المسرح / Variable monitors on stage](docs/screenshots/monitors.png) |
 | ![محرر الرسم الداخلي / Built-in paint editor](docs/screenshots/paint.png) | ![أزرار اللمس للألعاب على الهاتف / Touch gamepad for phones](docs/screenshots/gamepad.png) |
+| ![لبنات الساعة / Clock blocks](docs/screenshots/clock.png) | ![المشاهدون على المسرح / Watchers on stage](docs/screenshots/watchers.png) |
+| ![القوائم / Lists](docs/screenshots/lists.png) | |
 
 ## المميزات
 
@@ -26,6 +28,8 @@
 - **واجهة لمسية:** تعمل على الهواتف والألواح (أندرويد) — سحب اللبنات والكائنات باللمس، تقريب بإصبعين في منطقة اللبنات، وتخطيط متجاوب للشاشات الصغيرة.
 - **🎮 أزرار لمس على المسرح:** زر 🎮 (أو لبنة «أظهر أزرار اللمس») يُظهر أسهماً وزرّ أكشن تعمل مثل لوحة المفاتيح — تلعب الألعاب على الهاتف دون لوحة مفاتيح.
 - **🎙️ سجّل صوتك:** زر «🔊 الأصوات» يسجّل صوتك بالميكروفون ويحفظه داخل المشروع، ويظهر تلقائياً في لبنات «شغّل الصوت».
+- **🔍 بحث اللبنات:** خانة بحث في الأعلى — اكتب كلمة («قل»، «كرر»...) وانقر النتيجة لتُضاف اللبنة لمساحة العمل مباشرة.
+- **⬇⬆ تصدير واستيراد الكائنات:** احفظ أي كائن بأزيائه (بما فيها المرسومة والمرفوعة) كملف `.sprite.json` وانقله بين المشاريع. (اللبنات لا تُصدَّر — فهي تخص مساحة العمل المشتركة.)
 - **🎓 جولة تعليمية:** زر ℹ️ ثم «جولة تعليمية» — شرح تفاعلي لكل جزء في البرنامج خطوة بخطوة.
 
 ## التشغيل
@@ -44,10 +48,51 @@ npm install          # لبناء نسخة سطح المكتب فقط
 npm run dist         # ينتج exe محمول عبر electron-builder
 ```
 
-## حدود صادقة (v0.3)
+## الجديد في v1.0
+
+- **القوائم كاملة** (مكافئ قوائم سكراتش): أنشئ قائمة من فئة «القوائم» فتظهر عدادتها على المسرح مباشرة.
+- **9 لبنات قوائم عربية** بدلالات سكراتش (الفهرس من 1، والخارج عن المدى لا يفعل شيئاً): أضف إلى، احذف العنصر، احذف الكل، أدرج في الموضع، استبدل العنصر، العنصر رقم، موضع عنصر، طول، هل تحتوي على.
+- **عداد القائمة على المسرح**: مرقّم وقابل للتمرير؛ انقر أي عنصر لتعديله، وزر + يضيف عنصراً جديداً.
+- زر 🗑️ بجانب كل قائمة في لوحة العدادات يحذفها نهائياً.
+- القوائم تُحفظ مع المشروع وتعمل في البحث والتصدير.
+
+## الجديد في v0.9
+
+- **عدادات الكائن**: من لوحة 📟 العدادات اعرض س، ص، الاتجاه، والحجم للكائن المحدد على المسرح — تتحدث لحظياً، وتُعدَّل بالنقر أو بالمنزلق (مثل مراقبات سكراتش).
+- **أزرار نمط الدوران** في لوحة خصائص الكائن: دوران حر 🔄، يمين/يسار فقط ↔️، أو بلا دوران ⛔ (مثل سكراتش).
+- **اختصارات لوحة المفاتيح**: Ctrl+S يحفظ المشروع كملف، وCtrl+O يفتح مشروعاً.
+
+## الجديد في v0.8
+
+- **لبنة «🕐 الآن»**: السنة والشهر واليوم والساعة والدقيقة والثانية ويوم الأسبوع من ساعة جهازك (مثل لبنة «الحالية» في سكراتش) — اصنع ساعة أو تقويماً بلبناتك.
+- **حدث «⏰ عندما يتجاوز المؤقت»**: لبنة قبعة تُطلق برنامجها كلما تجاوز المؤقت الحد الذي تختاره (مثل سكراتش).
+- زر **🧹 رتّب اللبنات** في نافذة المعلومات (ℹ️) يعيد ترتيب مساحة العمل بنقرة، ورقم الإصدار فيها صار يتحدّث تلقائياً مع كل نسخة.
+
+## الجديد في v0.7
+
+- **ستيك مان 🚶**: شخصية جديدة بثلاثة أزياء (وقوف + مشي ١ + مشي ٢) — أضفها من زر + وحرّكها بلبنة «الزي التالي» فتمشي بحركة حقيقية.
+- **ثلاثة قوالب جديدة**: «نزهة ستيك مان» (أسهم + تحريك)، «ارسم بالأسهم» (قلم + لوحة مفاتيح)، «اقفز!» (جاذبية حقيقية بمتغير) — صار المجموع 7 قوالب.
+- **لبنتا «أظهر عداد» / «اخفِ عداد»** داخل فئة المتغيرات: تحكّم في عدادات المسرح من برنامجك (مثل سكراتش).
+- **📐 شبكة إحداثيات** بزر بجانب المسرح لتعلّم المحاور س/ص، و**📷 حفظ صورة المسرح** كملف PNG.
+
+## الجديد في v0.6
+
+- **لون قلم حر**: لبنتا «درجة اللون» (0–360) و«أحمر/أخضر/أزرق» — أي لون يمكن حسابه، وليس قائمة ثابتة.
+- **عدادات بمنزلق**: زر ⇄ على أي عداد رقمي يحوّله إلى منزلق يغيّر المتغير مباشرة أثناء التشغيل، مع مدى قابل للتعديل.
+- مثال رابع جديد: **🎆 ألعاب نارية** (نسخ + قلم حر الألوان + صوت).
+
+## الجديد في v0.5
+
+- **مدير المشاريع «🗂️ مشاريعي»**: احفظ عدداً غير محدود من المشاريع بأسمائها داخل المتصفح، وافتحها أو احذفها بنقرة — بجانب التصدير/الفتح كملفات.
+- **مبدّل الخلفيات «🖼️»**: زر بجانب المسرح يغيّر خلفية المسرح فوراً (سماء، ليل، شبكة، رمال، عشب، أبيض، وخلفياتك المرسومة) دون لبنات.
+- إصلاح: زر «🔊 الأصوات» كان لا يفتح لوحة التسجيل في v0.3/v0.4 عند أول نقرة.
+
+## حدود صادقة (v1.0)
+
+- المشاريع المحفوظة في «مشاريعي» تُخزَّن في متصفح الجهاز نفسه: تبقى بعد إغلاق المتصفح، لكنها خاصة بهذا المتصفح/الجهاز وتُفقد إذا مسحت بيانات الموقع — للأرشفة الدائمة استخدم «💾 حفظ» لتنزيل الملف.
 
 - ويندوز 7 يحتاج **SP1**؛ نسخة Win7 تستخدم Chromium 108 (قديم وغير مُحدَّث أمنياً — هذه طبيعة التوافق مع ويندوز 7).
-- محرر الرسم الداخلي نقطي بسيط (لا أشكال معقدة ولا تحرير شعاعي)، لون القلم من قائمة ثابتة.
+- محرر الرسم الداخلي نقطي بسيط (لا أشكال معقدة ولا تحرير شعاعي).
 - الأصوات الجاهزة مولّدة برمجياً (لا ملفات صوتية) — جودتها بسيطة مقارنة بمكتبات صوتية احترافية. تسجيل الصوت يحتاج إذن الميكروفون، وتُحفظ التسجيلات داخل ملف المشروع (مشاريع كثيرة التسجيلات = ملف أكبر).
 - أزرار اللمس تغطي الأسهم ومسافة؛ بقية لبنات المفاتيح (مثل «دخول») تحتاج لوحة مفاتيح حقيقية.
 - المتغيرات عامة لكل الكائنات (مثل "لكل الكائنات" في سكراتش).
@@ -71,5 +116,12 @@ Contains no Scratch code or assets.
 - Run: open `dist/labbanat.html` in Chrome, or use the portable Windows exe (two builds: Win7 SP1+ via Electron 22 / Chromium 108, and Win10/11 via current Electron).
 - Build: `node build.js` (no dependencies), tests: `npm test` (runtime + code-generation suites), desktop: `npm install && npm run dist`.
 - Own code: MIT, by Fateh Rezzig (Rezzig Informatique). Block engine: Blockly 11.2.0 by Google, Apache-2.0 (see NOTICES).
+- v1.0 adds full Scratch-style lists: a القوائم category with a create-list button, 9 Arabic list blocks with Scratch semantics (1-based indexes, out-of-range no-ops), a scrollable numbered stage watcher whose items you can edit in place (plus an append row), list deletion from the monitors panel, and list persistence in saved projects.
+- v0.9 adds: stage watchers for the selected sprite's x, y, direction and size (like Scratch's reporter watches; editable, slider-capable), rotation-style buttons in the sprite panel, and Ctrl+S / Ctrl+O shortcuts.
+- v0.8 adds: a "now" sensing block (year/month/day/hour/minute/second/weekday from the device clock, like Scratch's "current"), a "when timer exceeds N" event hat (like Scratch's), and a one-click workspace cleanup button; the about dialog now shows the real version automatically.
+- v0.7 adds: a Stickman character with 3 walking-frame costumes, 3 new starter templates (7 total: stickman walk, draw-with-arrows, jump physics), show/hide variable monitor blocks in the Variables category, a coordinate-grid overlay toggle, and saving the stage as a PNG image.
+- v0.6 adds: free pen colors (hue 0-360 and R/G/B blocks), slider mode for numeric stage monitors (editable range), and a 4th example (fireworks: clones + free pen colors + sound).
+- v0.5 adds: a named projects manager (save/open/delete inside the browser, alongside file export) and a manual backdrop switcher button on the stage. Fixed: the sounds/record panel did not open on first click in v0.3/v0.4. Honest v0.5 limit: browser-stored projects are per browser/device and are lost if site data is cleared; use file export for permanent archives.
+- v0.4 adds: block search (type and click to insert) and sprite export/import as .sprite.json files (costumes included, scripts excluded).
 - v0.3 adds: a 8-sound built-in library (programmatically synthesized) + volume blocks, microphone recording saved inside the project, on-stage touch gamepad (arrows + action) so games work on phones without a keyboard, backdrop painting in the paint editor, and a guided tour.
-- Honest v0.3 limits: Win7 build needs SP1 and runs an old, unpatched Chromium 108; the paint editor is a simple bitmap editor (no vector layers); built-in sounds are simple synthesized effects; recordings need mic permission and grow the project file; the gamepad covers arrows + space only; pen colors are a fixed palette; variables are global; on touch devices, keyboard-event blocks need a physical keyboard and sound starts after the first tap (browser policy).
+- Honest v0.3 limits: Win7 build needs SP1 and runs an old, unpatched Chromium 108; the paint editor is a simple bitmap editor (no vector layers); built-in sounds are simple synthesized effects; recordings need mic permission and grow the project file; the gamepad covers arrows + space only; variables are global; on touch devices, keyboard-event blocks need a physical keyboard and sound starts after the first tap (browser policy).
