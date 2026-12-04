@@ -185,7 +185,7 @@
     const SENSOR_COLORS = [
       ['أحمر', '#ef4444'], ['أخضر', '#22c55e'], ['أزرق', '#3b82f6'], ['أصفر', '#eab308'],
       ['برتقالي', '#f97316'], ['بنفسجي', '#a855f7'], ['وردي', '#ec4899'], ['بني', '#92400e'],
-      ['أبيض', '#ffffff'], ['أسود', '#111827'], ['رمادي', '#94a3b8']
+      ['أبيض', '#ffffff'], ['أسود', '#000000'], ['رمادي', '#94a3b8']
     ];
     val('lb_touching_color', '🎨 هل يلامس اللون %1؟', C.sensing, [{ type: 'field_dropdown', name: 'COLOR', options: SENSOR_COLORS }], 'Boolean');
     val('lb_color_touching', '🎨 هل اللون %1 يلامس اللون %2؟', C.sensing,
@@ -196,6 +196,7 @@
        { type: 'field_dropdown', name: 'TARGET', options: spriteOpts }]);
     val('lb_mouse_x', 'س للفأرة', C.sensing, [], 'Number');
     val('lb_mouse_y', 'ص للفأرة', C.sensing, [], 'Number');
+    val('lb_loudness', '🎙️ شدة الصوت', C.sensing, [], 'Number');
     val('lb_key_pressed', 'المفتاح %1 مضغوط؟', C.sensing, [{ type: 'field_dropdown', name: 'KEY', options: KEY_OPTS }], 'Boolean');
     val('lb_touching', 'يلامس %1 ؟', C.sensing, [{ type: 'field_dropdown', name: 'TARGET', options: touchOpts }], 'Boolean');
     val('lb_distance', 'المسافة إلى %1', C.sensing, [{ type: 'field_dropdown', name: 'TARGET', options: touchOpts }], 'Number');
@@ -207,6 +208,8 @@
     ] }], 'Number');
     hat('lb_when_timer', '⏰ عندما يتجاوز المؤقت %1 %2 %3', C.events,
       [N('SECS'), DUMMY(), { type: 'input_statement', name: 'DO' }]);
+    hat('lb_when_loudness', '🎙️ عندما تتجاوز شدة الصوت %1 %2 %3', C.events,
+      [N('LEVEL', 10), DUMMY(), { type: 'input_statement', name: 'DO' }]);
     // إظهار/إخفاء عدادات المتغيرات (تُضاف لفئة المتغيرات ديناميكياً من التطبيق)
     stack('lb_show_monitor', '👁️ أظهر عداد %1', '#ef4444', [{ type: 'field_variable', name: 'VAR' }]);
     stack('lb_hide_monitor', '🚫 اخفِ عداد %1', '#ef4444', [{ type: 'field_variable', name: 'VAR' }]);
@@ -241,14 +244,25 @@
     const F = jg.forBlock;
     const ORDER_NONE = 0, ORDER_ATOMIC = 99;
     const st = function (b, n) { return jg.statementToCode(b, n); };
+    // القبعات: ابتلاع سلسلة «التالي» داخل الجسم حتى لا تخرج كوداً عاماً بلا __s
+    const HAT_TYPES = ['lb_flag', 'lb_key', 'lb_click', 'lb_stage_click', 'lb_recv', 'lb_backdrop_event', 'lb_clone_start', 'lb_when_timer', 'lb_when_loudness'];
+    const nxt = function (b) {
+      const nb = b.nextConnection && b.nextConnection.targetBlock();
+      return nb ? jg.blockToCode(nb) : '';
+    };
+    const origScrub = jg.scrub_.bind(jg);
+    jg.scrub_ = function (blk, code, only) {
+      if (blk && HAT_TYPES.indexOf(blk.type) >= 0) return code;
+      return origScrub(blk, code, only);
+    };
     const v = function (b, n) { return jg.valueToCode(b, n, ORDER_NONE) || '0'; };
     const vs = function (b, n) { const c = jg.valueToCode(b, n, ORDER_NONE); return c === '' ? "''" : c; };
 
-    F['lb_flag'] = function (b) { return "__rt.on('flag', async function(__s) {\n" + st(b, 'DO') + '});\n'; };
-    F['lb_key'] = function (b) { return "__rt.on('key:" + b.getFieldValue('KEY') + "', async function(__s) {\n" + st(b, 'DO') + '});\n'; };
-    F['lb_click'] = function (b) { return "__rt.on('click:' + __s.id, async function(__s) {\n" + st(b, 'DO') + '});\n'; };
-    F['lb_stage_click'] = function (b) { return "__rt.on('stageclick', async function(__s) {\n" + st(b, 'DO') + '});\n'; };
-    F['lb_recv'] = function (b) { return '__rt.on(' + JSON.stringify('broadcast:' + b.getFieldValue('MSG')) + ', async function(__s) {\n' + st(b, 'DO') + '});\n'; };
+    F['lb_flag'] = function (b) { return "__rt.on('flag', async function(__s) {\n" + st(b, 'DO') + nxt(b) + '});\n'; };
+    F['lb_key'] = function (b) { return "__rt.on('key:" + b.getFieldValue('KEY') + "', async function(__s) {\n" + st(b, 'DO') + nxt(b) + '});\n'; };
+    F['lb_click'] = function (b) { return "__rt.on('click', async function(__s) {\n" + st(b, 'DO') + nxt(b) + '});\n'; };
+    F['lb_stage_click'] = function (b) { return "__rt.on('stageclick', async function(__s) {\n" + st(b, 'DO') + nxt(b) + '});\n'; };
+    F['lb_recv'] = function (b) { return '__rt.on(' + JSON.stringify('broadcast:' + b.getFieldValue('MSG')) + ', async function(__s) {\n' + st(b, 'DO') + nxt(b) + '});\n'; };
     F['lb_send'] = function (b) { return 'await __rt.broadcast(' + JSON.stringify(b.getFieldValue('MSG')) + ');\n'; };
     F['lb_send_wait'] = function (b) { return 'await __rt.broadcastAndWait(' + JSON.stringify(b.getFieldValue('MSG')) + ');\n'; };
 
@@ -280,9 +294,9 @@
     F['lb_set_y'] = function (b) { return 'await __rt.setY(__s, ' + v(b, 'Y') + ');\n'; };
     F['lb_bounce'] = function () { return 'await __rt.bounce(__s);\n'; };
     F['lb_rot_style'] = function (b) { return 'await __rt.setRotationStyle(__s, ' + JSON.stringify(b.getFieldValue('STYLE')) + ');\n'; };
-    F['lb_x'] = function () { return ['__s.x', ORDER_ATOMIC]; };
-    F['lb_y'] = function () { return ['__s.y', ORDER_ATOMIC]; };
-    F['lb_dir'] = function () { return ['__s.dir', ORDER_ATOMIC]; };
+    F['lb_x'] = function () { return ['(__s ? __s.x : 0)', ORDER_ATOMIC]; };
+    F['lb_y'] = function () { return ['(__s ? __s.y : 0)', ORDER_ATOMIC]; };
+    F['lb_dir'] = function () { return ['(__s ? __s.dir : 90)', ORDER_ATOMIC]; };
 
     F['lb_say'] = function (b) { return 'await __rt.say(__s, ' + vs(b, 'TEXT') + ');\n'; };
     F['lb_say_secs'] = function (b) { return 'await __rt.say(__s, ' + vs(b, 'TEXT') + ', ' + v(b, 'SECS') + ');\n'; };
@@ -296,9 +310,9 @@
     F['lb_next_costume'] = function () { return 'await __rt.nextCostume(__s);\n'; };
     F['lb_set_backdrop'] = function (b) { return 'await __rt.setBackdrop(' + JSON.stringify(b.getFieldValue('BACKDROP')) + ');\n'; };
     F['lb_next_backdrop'] = function () { return 'await __rt.nextBackdrop();\n'; };
-    F['lb_costume_num'] = function () { return ['(__s.costumeIndex + 1)', ORDER_ATOMIC]; };
+    F['lb_costume_num'] = function () { return ['(__s ? __s.costumeIndex + 1 : 0)', ORDER_ATOMIC]; };
     F['lb_backdrop_num'] = function () { return ['(__rt.backdrops.indexOf(__rt.backdrop) + 1)', ORDER_ATOMIC]; };
-    F['lb_size'] = function () { return ['__s.size', ORDER_ATOMIC]; };
+    F['lb_size'] = function () { return ['(__s ? __s.size : 100)', ORDER_ATOMIC]; };
 
     F['lb_tone'] = function (b) { return 'await __rt.playTone(' + v(b, 'FREQ') + ', ' + v(b, 'SECS') + ', ' + JSON.stringify(b.getFieldValue('INST')) + ');\n'; };
     F['lb_drum'] = function (b) { return 'await __rt.playDrum(' + JSON.stringify(b.getFieldValue('KIND')) + ', ' + v(b, 'SECS') + ');\n'; };
@@ -320,13 +334,13 @@
     F['lb_stamp'] = function () { return 'await __rt.stamp(__s);\n'; };
     F['lb_clear'] = function () { return 'await __rt.clearPen();\n'; };
 
-    F['lb_backdrop_event'] = function (b) { return '__rt.on(' + JSON.stringify('backdrop:' + b.getFieldValue('BACKDROP')) + ', async function(__s) {\n' + st(b, 'DO') + '});\n'; };
+    F['lb_backdrop_event'] = function (b) { return '__rt.on(' + JSON.stringify('backdrop:' + b.getFieldValue('BACKDROP')) + ', async function(__s) {\n' + st(b, 'DO') + nxt(b) + '});\n'; };
     F['lb_effect_change'] = function (b) { return 'await __rt.changeEffect(__s, ' + JSON.stringify(b.getFieldValue('FX')) + ', ' + v(b, 'D') + ');\n'; };
     F['lb_effect_set'] = function (b) { return 'await __rt.setEffect(__s, ' + JSON.stringify(b.getFieldValue('FX')) + ', ' + v(b, 'V') + ');\n'; };
     F['lb_effect_clear'] = function () { return 'await __rt.clearEffects(__s);\n'; };
     F['lb_layer'] = function (b) { return 'await __rt.toLayer(__s, ' + JSON.stringify(b.getFieldValue('WHERE')) + ');\n'; };
     F['lb_clone'] = function (b) { return 'await __rt.createClone(__s, ' + JSON.stringify(b.getFieldValue('TARGET')) + ');\n'; };
-    F['lb_clone_start'] = function (b) { return "__rt.on('clone', async function(__s) {\n" + st(b, 'DO') + '});\n'; };
+    F['lb_clone_start'] = function (b) { return "__rt.on('clone', async function(__s) {\n" + st(b, 'DO') + nxt(b) + '});\n'; };
     F['lb_delete_clone'] = function () { return 'await __rt.deleteClone(__s);\n'; };
 
     F['lb_ask'] = function (b) { return 'await __rt.ask(__s, ' + vs(b, 'Q') + ');\n'; };
@@ -343,13 +357,15 @@
     };
     F['lb_mouse_x'] = function () { return ['__rt.mouseX()', ORDER_ATOMIC]; };
     F['lb_mouse_y'] = function () { return ['__rt.mouseY()', ORDER_ATOMIC]; };
+    F['lb_loudness'] = function () { return ['__rt.loudness()', ORDER_ATOMIC]; };
     F['lb_key_pressed'] = function (b) { return ['__rt.keyPressed(' + JSON.stringify(b.getFieldValue('KEY')) + ')', ORDER_ATOMIC]; };
     F['lb_touching'] = function (b) { return ['__rt.touching(__s, ' + JSON.stringify(b.getFieldValue('TARGET')) + ')', ORDER_ATOMIC]; };
     F['lb_distance'] = function (b) { return ['__rt.distanceTo(__s, ' + JSON.stringify(b.getFieldValue('TARGET')) + ')', ORDER_ATOMIC]; };
     F['lb_timer'] = function () { return ['__rt.timer()', ORDER_ATOMIC]; };
     F['lb_reset_timer'] = function () { return 'await __rt.resetTimer();\n'; };
     F['lb_current'] = function (b) { return ['__rt.currentNow(' + JSON.stringify(b.getFieldValue('PART')) + ')', ORDER_ATOMIC]; };
-    F['lb_when_timer'] = function (b) { return "__rt.on('when:timer:' + (" + v(b, 'SECS') + "), async function(__s) {\n" + st(b, 'DO') + '});\n'; };
+    F['lb_when_timer'] = function (b) { return "__rt.on('when:timer:' + (" + v(b, 'SECS') + "), async function(__s) {\n" + st(b, 'DO') + nxt(b) + '});\n'; };
+    F['lb_when_loudness'] = function (b) { return "__rt.on('when:loudness:' + (" + v(b, 'LEVEL') + "), async function(__s) {\n" + st(b, 'DO') + nxt(b) + '});\n'; };
     F['lb_show_monitor'] = function (b) { return 'await __rt.setMonitor(' + JSON.stringify(b.getFieldValue('VAR')) + ', true);\n'; };
     F['lb_hide_monitor'] = function (b) { return 'await __rt.setMonitor(' + JSON.stringify(b.getFieldValue('VAR')) + ', false);\n'; };
 
@@ -521,13 +537,13 @@
   const TOOLBOX = {
     kind: 'categoryToolbox',
     contents: [
-      { kind: 'category', name: 'الأحداث', colour: C.events, contents: ['lb_flag', 'lb_key', 'lb_click', 'lb_stage_click', 'lb_recv', 'lb_backdrop_event', 'lb_when_timer', 'lb_send', 'lb_send_wait'].map(k) },
+      { kind: 'category', name: 'الأحداث', colour: C.events, contents: ['lb_flag', 'lb_key', 'lb_click', 'lb_stage_click', 'lb_recv', 'lb_backdrop_event', 'lb_when_timer', 'lb_when_loudness', 'lb_send', 'lb_send_wait'].map(k) },
       { kind: 'category', name: 'التحكم', colour: C.control, contents: ['lb_wait', 'lb_repeat', 'lb_forever', 'lb_if', 'lb_ifelse', 'lb_repeat_until', 'lb_wait_until', 'lb_clone', 'lb_clone_start', 'lb_delete_clone', 'lb_stop'].map(k) },
       { kind: 'category', name: 'الحركة', colour: C.motion, contents: ['lb_move', 'lb_turn_r', 'lb_turn_l', 'lb_goto', 'lb_goto_target', 'lb_glide', 'lb_point', 'lb_point_towards', 'lb_change_x', 'lb_set_x', 'lb_change_y', 'lb_set_y', 'lb_bounce', 'lb_rot_style', 'lb_drag_mode', 'lb_x', 'lb_y', 'lb_dir'].map(k) },
       { kind: 'category', name: 'المظهر', colour: C.looks, contents: ['lb_say', 'lb_say_secs', 'lb_think', 'lb_think_secs', 'lb_show', 'lb_hide', 'lb_change_size', 'lb_set_size', 'lb_effect_change', 'lb_effect_set', 'lb_effect_clear', 'lb_layer', 'lb_set_costume', 'lb_next_costume', 'lb_costume_num', 'lb_set_backdrop', 'lb_next_backdrop', 'lb_backdrop_num', 'lb_size'].map(k) },
       { kind: 'category', name: 'الصوت', colour: C.sound, contents: ['lb_tone', 'lb_drum', 'lb_sound_play', 'lb_sound_play_wait', 'lb_stop_sounds', 'lb_set_volume', 'lb_change_volume', 'lb_volume'].map(k) },
       { kind: 'category', name: 'القلم', colour: C.pen, contents: ['lb_pen_down', 'lb_pen_up', 'lb_pen_color', 'lb_pen_hue', 'lb_pen_rgb', 'lb_pen_size', 'lb_stamp', 'lb_clear'].map(k) },
-      { kind: 'category', name: 'الاستشعار', colour: C.sensing, contents: ['lb_ask', 'lb_answer', 'lb_mouse_x', 'lb_mouse_down', 'lb_days2000', 'lb_sprite_prop', 'lb_touching_color', 'lb_color_touching', 'lb_mouse_y', 'lb_key_pressed', 'lb_touching', 'lb_distance', 'lb_timer', 'lb_reset_timer', 'lb_current', 'lb_pad_show', 'lb_pad_hide'].map(k) },
+      { kind: 'category', name: 'الاستشعار', colour: C.sensing, contents: ['lb_ask', 'lb_answer', 'lb_mouse_x', 'lb_mouse_down', 'lb_days2000', 'lb_sprite_prop', 'lb_touching_color', 'lb_color_touching', 'lb_mouse_y', 'lb_loudness', 'lb_key_pressed', 'lb_touching', 'lb_distance', 'lb_timer', 'lb_reset_timer', 'lb_current', 'lb_pad_show', 'lb_pad_hide'].map(k) },
       { kind: 'category', name: 'العمليات', colour: '#22c55e', contents: ['math_number', 'text', 'math_arithmetic', 'math_modulo', 'math_random_int', 'math_round', 'math_single', 'logic_compare', 'logic_operation', 'logic_negate', 'logic_boolean', 'text_join', 'text_length', 'text_charAt', 'text_prompt_ext'].map(k) },
       { kind: 'category', name: 'المتغيرات', colour: '#ef4444', custom: 'VARIABLE' },
       { kind: 'category', name: 'القوائم', colour: '#8b5cf6', custom: 'LIST' },
