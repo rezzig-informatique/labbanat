@@ -62,6 +62,8 @@
       this.rotationStyle = 'all'; // all | leftright | none
       this.pen = { down: false, color: '#e11d48', size: 3 };
       this.bubble = null; // {kind:'say'|'think', text}
+      this.effects = { color: 0, ghost: 0 }; // color: درجة تدوير اللون، ghost: 0..100 شفافية
+      this.isClone = !!opts.isClone;
     }
     get costume() { return this.costumes[this.costumeIndex % this.costumes.length]; }
     radius() { return 28 * this.size / 100; }
@@ -138,6 +140,7 @@
     async greenFlag() {
       this.stopAll();
       this.stopped = false;
+      this.sprites = this.sprites.filter(function (x) { return !x.isClone; }); // النسخ تختفي عند العلم
       this.timerStart = now();
       this.penStrokes = [];
       this.stamps = [];
@@ -292,12 +295,16 @@
       await this.tick();
     }
     async setBackdrop(b) {
-      if (this.backdrops.indexOf(b) >= 0) this.backdrop = b;
+      if (this.backdrops.indexOf(b) >= 0) {
+        this.backdrop = b;
+        this.emit('backdrop:' + b);
+      }
       await this.tick();
     }
     async nextBackdrop() {
       const i = this.backdrops.indexOf(this.backdrop);
       this.backdrop = this.backdrops[(i + 1) % this.backdrops.length];
+      this.emit('backdrop:' + this.backdrop);
       await this.tick();
     }
 
@@ -317,7 +324,8 @@
     async setPenColor(s, c) { s.pen.color = String(c || '#000000'); await this.tick(); }
     async setPenSize(s, v) { s.pen.size = Math.max(1, Math.min(100, num(v, 3))); await this.tick(); }
     async stamp(s) {
-      this.stamps.push({ costume: s.costume, x: s.x, y: s.y, dir: s.dir, size: s.size });
+      this.stamps.push({ costume: s.costume, x: s.x, y: s.y, dir: s.dir, size: s.size,
+        effects: { color: s.effects.color, ghost: s.effects.ghost } });
       await this.tick();
     }
     async clearPen() {
@@ -327,11 +335,12 @@
     }
 
     // ---------- الصوت ----------
-    async playTone(freq, secs) {
+    async playTone(freq, secs, inst) {
       freq = Math.max(20, num(freq, 440));
       secs = Math.max(0.05, num(secs, 0.5));
-      if (this.testMode) { this.tones.push([freq, secs]); this.waitedTotal += secs; await this.tick(); return; }
-      if (this.audio) { try { this.audio.playTone(freq, secs); } catch (e) { /* ignore */ } }
+      inst = ['sine', 'triangle', 'sawtooth', 'square'].indexOf(inst) >= 0 ? inst : 'sine';
+      if (this.testMode) { this.tones.push([freq, secs, inst]); this.waitedTotal += secs; await this.tick(); return; }
+      if (this.audio) { try { this.audio.playTone(freq, secs, inst); } catch (e) { /* ignore */ } }
       await this.wait(secs);
     }
     async playDrum(kind, secs) {
@@ -377,6 +386,57 @@
     // ---------- الإيقاف ----------
     async stopThis() { throw new StopScript(); }
     stopAll() { this.stopped = true; }
+
+    // ---------- المؤثرات ----------
+    async changeEffect(s, name, d) {
+      if (name === 'color') s.effects.color = (s.effects.color + num(d, 0)) % 360;
+      if (name === 'ghost') s.effects.ghost = Math.max(0, Math.min(100, s.effects.ghost + num(d, 0)));
+      await this.tick();
+    }
+    async setEffect(s, name, v) {
+      if (name === 'color') s.effects.color = num(v, 0) % 360;
+      if (name === 'ghost') s.effects.ghost = Math.max(0, Math.min(100, num(v, 0)));
+      await this.tick();
+    }
+    async clearEffects(s) {
+      s.effects.color = 0;
+      s.effects.ghost = 0;
+      await this.tick();
+    }
+
+    // ---------- الطبقات ----------
+    async toLayer(s, where) {
+      const i = this.sprites.indexOf(s);
+      if (i < 0) { await this.tick(); return; }
+      this.sprites.splice(i, 1);
+      if (where === 'front') this.sprites.push(s);
+      else this.sprites.unshift(s);
+      this.changed();
+      await this.tick();
+    }
+
+    // ---------- النسخ (Clones) ----------
+    async createClone(s, target) {
+      const src = (target === 'myself') ? s : (this.spriteByName(target) || s);
+      const clones = this.sprites.filter(function (x) { return x.isClone; }).length;
+      if (clones >= 300 || !src) { await this.tick(); return; }
+      const c = new Sprite(this, {
+        name: src.name, x: src.x, y: src.y, dir: src.dir, size: src.size,
+        visible: src.visible, costumes: src.costumes.slice(), isClone: true
+      });
+      c.costumeIndex = src.costumeIndex;
+      c.rotationStyle = src.rotationStyle;
+      this.sprites.push(c);
+      this.emit('clone', c);
+      await this.tick();
+    }
+    async deleteClone(s) {
+      if (s && s.isClone) {
+        this.sprites = this.sprites.filter(function (x) { return x !== s; });
+        this.changed();
+      }
+      throw new StopScript(); // سكربت النسخة ينتهي هنا دائماً
+    }
 
     // ---------- الحفظ ----------
     serialize() {

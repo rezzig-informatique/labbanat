@@ -38,6 +38,23 @@
   #codepanel header2 { color: #fff; padding: 6px 10px; font-size: 13px; background: #1e293b; display: block; }
   #codetxt { flex: 1; overflow: auto; padding: 10px; font-family: Consolas, monospace; font-size: 12px; direction: ltr; text-align: left; white-space: pre; }
   #status { font-size: 12px; padding: 0 10px; }
+  #props { display: none; flex-wrap: wrap; gap: 6px; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 8px; font-size: 12px; align-items: center; }
+  #props label { display: flex; align-items: center; gap: 4px; color: #334155; }
+  #props input { width: 62px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 3px 6px; font-family: inherit; }
+  #props input[type=checkbox] { width: auto; }
+  #props #pname { width: 100px; }
+  #props button { background: #6366f1; color: #fff; border: 0; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-family: inherit; }
+  #paint { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.55); z-index: 100; align-items: center; justify-content: center; }
+  #paintin { background: #fff; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  #painthead { display: flex; justify-content: space-between; align-items: center; font-size: 15px; }
+  #painthead button { border: 0; background: #ef4444; color: #fff; border-radius: 50%; width: 26px; height: 26px; cursor: pointer; }
+  #paintcv { border: 2px solid #94a3b8; border-radius: 8px; background: #fff; cursor: crosshair; touch-action: none; }
+  #painttools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; }
+  #pal { display: flex; gap: 4px; }
+  .sw { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #cbd5e1; cursor: pointer; }
+  .sw.sel { border-color: #0f172a; }
+  #painttools button { border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px; padding: 5px 10px; cursor: pointer; font-family: inherit; }
+  #paintsave { background: #16a34a; color: #fff; border: 0; }
 </style>
 </head>
 <body>
@@ -51,6 +68,8 @@
   <button id="save">💾 حفظ المشروع</button>
   <button id="open">📂 فتح</button>
   <button id="new">✨ جديد</button>
+  <button id="paintbtn">🖌️ ارسم زياً</button>
+  <button id="bgbtn">🖼️ خلفية من صورة</button>
   <span id="status"></span>
 </header>
 <main>
@@ -62,6 +81,28 @@
     <div id="sprites">
       <button id="addspr" title="إضافة كائن">+</button>
       <div id="costumes"></div>
+    </div>
+    <div id="props">
+      <label>الاسم <input id="pname"></label>
+      <label>س <input id="px" type="number"></label>
+      <label>ص <input id="py" type="number"></label>
+      <label>الاتجاه <input id="pdir" type="number"></label>
+      <label>الحجم ٪ <input id="psize" type="number"></label>
+      <label><input id="pvis" type="checkbox"> ظاهر</label>
+      <button id="pdup">نسخ الكائن</button>
+    </div>
+    <div id="paint">
+      <div id="paintin">
+        <div id="painthead">🖌️ ارسم زياً جديداً <button id="paintclose">×</button></div>
+        <canvas id="paintcv" width="280" height="280"></canvas>
+        <div id="painttools">
+          <div id="pal"></div>
+          <label>الحجم <input type="range" id="brush" min="2" max="40" value="8"></label>
+          <button id="eraser">🧽 ممحاة</button>
+          <button id="paintclear">🗑️ مسح</button>
+          <button id="paintsave">💾 حفظ ككائن جديد</button>
+        </div>
+      </div>
     </div>
   </div>
   <div id="blocklyDiv"></div>

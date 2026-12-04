@@ -18,10 +18,10 @@
     let ac = null;
     function ensure() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); return ac; }
     return {
-      playTone: function (freq, secs) {
+      playTone: function (freq, secs, inst) {
         try {
           const a = ensure(), o = a.createOscillator(), g = a.createGain();
-          o.type = 'sine'; o.frequency.value = freq;
+          o.type = inst || 'sine'; o.frequency.value = freq;
           g.gain.setValueAtTime(0.18, a.currentTime);
           g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + secs);
           o.connect(g); g.connect(a.destination);
@@ -65,6 +65,7 @@
 
   const input = { mouseX: 0, mouseY: 0, keys: new Set() };
   const rt = new RT.Runtime({ audio: audio, asker: asker, input: input, onchange: draw });
+  window.__rt = rt; // for debugging
 
   // ===== رسم الأزياء (رسوم vector خاصة بنا، لا صور من سكراتش) =====
   const COSTUME_PAINTERS = {
@@ -177,10 +178,16 @@
     c.closePath();
   }
   const images = {}; // 'img:الاسم' -> HTMLImageElement
-  function drawCostume(c, costume, x, y, dirDeg, sizePct, rotStyle) {
+  function drawCostume(c, costume, x, y, dirDeg, sizePct, rotStyle, effects) {
     const s = 30 * sizePct / 100;
     c.save();
     c.translate(x, y);
+    if (effects && (effects.color || effects.ghost)) {
+      const f = [];
+      if (effects.color) f.push('hue-rotate(' + effects.color + 'deg)');
+      if (effects.ghost) f.push('opacity(' + (100 - effects.ghost) + '%)');
+      try { c.filter = f.join(' '); } catch (e) {}
+    }
     let ang = 0;
     if (rotStyle === 'all') ang = (dirDeg - 90) * Math.PI / 180;
     else if (rotStyle === 'leftright' && (dirDeg > 90 || dirDeg < -90)) c.scale(-1, 1);
@@ -211,7 +218,14 @@
   function sy(y) { return H / 2 - y; }
 
   function draw() {
-    (BACKDROP_PAINTERS[rt.backdrop] || BACKDROP_PAINTERS.white)(ctx);
+    if (rt.backdrop.indexOf('img:') === 0 && images[rt.backdrop] && images[rt.backdrop].complete) {
+      const im = images[rt.backdrop];
+      const k = Math.max(W / im.width, H / im.height);
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+      ctx.drawImage(im, (W - im.width * k) / 2, (H - im.height * k) / 2, im.width * k, im.height * k);
+    } else {
+      (BACKDROP_PAINTERS[rt.backdrop] || BACKDROP_PAINTERS.white)(ctx);
+    }
     const penKey = rt.penStrokes.reduce(function (n2, s2) { return n2 + s2.points.length; }, 0) + '/' + rt.penStrokes.length + '/' + rt.stamps.length;
     if (penKey !== lastPenKey || penDirty) {
       pctx.clearRect(0, 0, W, H);
@@ -224,13 +238,13 @@
         if (st.points.length === 1) pctx.lineTo(sx(st.points[0][0]) + 0.01, sy(st.points[0][1]));
         pctx.stroke();
       });
-      rt.stamps.forEach(function (st2) { drawCostume(pctx, st2.costume, sx(st2.x), sy(st2.y), st2.dir, st2.size, 'all'); });
+      rt.stamps.forEach(function (st2) { drawCostume(pctx, st2.costume, sx(st2.x), sy(st2.y), st2.dir, st2.size, 'all', st2.effects); });
       lastPenKey = penKey; penDirty = false;
     }
     ctx.drawImage(penCanvas, 0, 0);
     rt.sprites.forEach(function (s) {
       if (!s.visible) return;
-      drawCostume(ctx, s.costume, sx(s.x), sy(s.y), s.dir, s.size, s.rotationStyle);
+      drawCostume(ctx, s.costume, sx(s.x), sy(s.y), s.dir, s.size, s.rotationStyle, s.effects);
       if (s.bubble) {
         const bx = sx(s.x) + 20, by = sy(s.y) - s.radius() - 46;
         const text = s.bubble.text;
@@ -250,8 +264,26 @@
     const r = canvas.getBoundingClientRect();
     input.mouseX = Math.round((e.clientX - r.left) * (W / r.width) - W / 2);
     input.mouseY = Math.round(H / 2 - (e.clientY - r.top) * (H / r.height));
+    if (dragSprite) {
+      dragMoved = true;
+      dragSprite.x = input.mouseX;
+      dragSprite.y = input.mouseY;
+      draw();
+    }
   });
+  let dragSprite = null, dragMoved = false;
+  canvas.addEventListener('mousedown', function (e) {
+    const r = canvas.getBoundingClientRect();
+    const mx = (e.clientX - r.left) * (W / r.width) - W / 2;
+    const my = H / 2 - (e.clientY - r.top) * (H / r.height);
+    for (let i = rt.sprites.length - 1; i >= 0; i--) {
+      const s = rt.sprites[i];
+      if (s.visible && Math.hypot(mx - s.x, my - s.y) <= s.radius() + 6) { dragSprite = s; dragMoved = false; break; }
+    }
+  });
+  window.addEventListener('mouseup', function () { setTimeout(function () { dragSprite = null; }, 0); });
   canvas.addEventListener('click', function (e) {
+    if (dragMoved) { dragMoved = false; return; }
     const r = canvas.getBoundingClientRect();
     const mx = (e.clientX - r.left) * (W / r.width) - W / 2;
     const my = H / 2 - (e.clientY - r.top) * (H / r.height);
@@ -289,8 +321,18 @@
     statusEl.textContent = t;
     statusEl.style.color = ok === false ? '#dc2626' : '#475569';
   }
+  const HATS = ['lb_flag', 'lb_key', 'lb_click', 'lb_recv', 'lb_backdrop_event', 'lb_clone_start'];
   function currentCode() {
-    return jg.workspaceToCode(ws);
+    jg.init(ws);
+    let code = '';
+    let orphans = 0;
+    ws.getTopBlocks(true).forEach(function (b) {
+      if (b.type.indexOf('lb_') === 0 && HATS.indexOf(b.type) < 0) { orphans++; return; }
+      code += jg.blockToCode(b);
+    });
+    code = jg.finish(code);
+    if (orphans > 0) setStatus('تنبيه: ' + orphans + ' لبنة غير متصلة بقبعة حدث لن تعمل');
+    return code;
   }
   async function run() {
     rt.clearHandlers();
@@ -354,7 +396,10 @@
       d.addEventListener('click', function () {
         bar.querySelectorAll('.spr').forEach(function (n) { n.classList.remove('sel'); });
         d.classList.add('sel');
+        selectedId = s.id;
+        showProps();
       });
+      if (s.id === selectedId) d.classList.add('sel');
       bar.insertBefore(d, document.getElementById('addspr'));
     });
   }
@@ -445,6 +490,127 @@
     rt.loadState({ backdrop: 'sky', sprites: [{ name: 'روبوت 1', costumes: ['robot'] }] });
     localStorage.removeItem('labbanat');
     refreshSprites(); draw();
+  });
+
+  // ===== لوحة خصائص الكائن =====
+  let selectedId = null;
+  function selectedSprite() {
+    return rt.sprites.find(function (s) { return s.id === selectedId; }) || null;
+  }
+  function showProps() {
+    const s = selectedSprite();
+    const p = document.getElementById('props');
+    if (!s) { p.style.display = 'none'; return; }
+    p.style.display = 'flex';
+    document.getElementById('pname').value = s.name;
+    document.getElementById('px').value = Math.round(s.x);
+    document.getElementById('py').value = Math.round(s.y);
+    document.getElementById('pdir').value = Math.round(s.dir);
+    document.getElementById('psize').value = Math.round(s.size);
+    document.getElementById('pvis').checked = s.visible;
+  }
+  function bindProp(id, fn) {
+    document.getElementById(id).addEventListener('change', function (e) {
+      const s = selectedSprite();
+      if (!s) return;
+      fn(s, e.target);
+      draw(); refreshSprites();
+    });
+  }
+  bindProp('pname', function (s, el) { s.name = el.value || s.name; });
+  bindProp('px', function (s, el) { s.x = parseFloat(el.value) || 0; });
+  bindProp('py', function (s, el) { s.y = parseFloat(el.value) || 0; });
+  bindProp('pdir', function (s, el) { s.dir = RT.normDir(parseFloat(el.value) || 0); });
+  bindProp('psize', function (s, el) { s.size = Math.max(5, parseFloat(el.value) || 100); });
+  bindProp('pvis', function (s, el) { s.visible = el.checked; });
+  document.getElementById('pdup').addEventListener('click', function () {
+    const s = selectedSprite();
+    if (!s) return;
+    const c = rt.addSprite({ name: s.name + ' نسخة', x: s.x + 30, y: s.y - 30, dir: s.dir, size: s.size, costumes: s.costumes.slice() });
+    c.costumeIndex = s.costumeIndex;
+    selectedId = c.id;
+    refreshSprites(); showProps(); draw();
+  });
+
+  // ===== محرر الرسم (ارسم زياً) =====
+  const paintcv = document.getElementById('paintcv');
+  const pctx2 = paintcv.getContext('2d');
+  let brushColor = '#0f172a', erasing = false, painting = false;
+  const PALETTE = ['#0f172a', '#ffffff', '#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', '#92400e'];
+  const pal = document.getElementById('pal');
+  PALETTE.forEach(function (col, i) {
+    const d = document.createElement('div');
+    d.className = 'sw' + (i === 0 ? ' sel' : '');
+    d.style.background = col;
+    d.addEventListener('click', function () {
+      brushColor = col; erasing = false;
+      pal.querySelectorAll('.sw').forEach(function (n) { n.classList.remove('sel'); });
+      d.classList.add('sel');
+    });
+    pal.appendChild(d);
+  });
+  function paintDot(e) {
+    const r = paintcv.getBoundingClientRect();
+    const x = (e.clientX - r.left) * (280 / r.width);
+    const y = (e.clientY - r.top) * (280 / r.height);
+    pctx2.globalCompositeOperation = erasing ? 'destination-out' : 'source-over';
+    pctx2.fillStyle = brushColor;
+    pctx2.beginPath();
+    pctx2.arc(x, y, document.getElementById('brush').value / 2, 0, 7);
+    pctx2.fill();
+  }
+  paintcv.addEventListener('pointerdown', function (e) { painting = true; paintDot(e); });
+  paintcv.addEventListener('pointermove', function (e) { if (painting) paintDot(e); });
+  window.addEventListener('pointerup', function () { painting = false; });
+  document.getElementById('eraser').addEventListener('click', function () {
+    erasing = !erasing;
+    document.getElementById('eraser').style.background = erasing ? '#fca5a5' : '';
+  });
+  document.getElementById('paintclear').addEventListener('click', function () { pctx2.clearRect(0, 0, 280, 280); });
+  document.getElementById('paintbtn').addEventListener('click', function () {
+    document.getElementById('paint').style.display = 'flex';
+  });
+  document.getElementById('paintclose').addEventListener('click', function () {
+    document.getElementById('paint').style.display = 'none';
+  });
+  let drawCount = 0;
+  document.getElementById('paintsave').addEventListener('click', function () {
+    drawCount++;
+    const key = 'img:رسمة ' + drawCount;
+    const im = new Image();
+    im.onload = function () {
+      images[key] = im;
+      const s = rt.addSprite({ costumes: [key], name: 'رسمة ' + drawCount });
+      selectedId = s.id;
+      document.getElementById('paint').style.display = 'none';
+      pctx2.clearRect(0, 0, 280, 280);
+      refreshSprites(); showProps(); draw();
+    };
+    im.src = paintcv.toDataURL('image/png');
+  });
+
+  // ===== خلفية من صورة =====
+  const bgfile = document.createElement('input');
+  bgfile.type = 'file'; bgfile.accept = 'image/*'; bgfile.style.display = 'none';
+  document.body.appendChild(bgfile);
+  document.getElementById('bgbtn').addEventListener('click', function () { bgfile.click(); });
+  bgfile.addEventListener('change', function (e) {
+    const f = e.target.files[0];
+    if (!f) return;
+    const rd = new FileReader();
+    rd.onload = function () {
+      const im = new Image();
+      im.onload = function () {
+        const key = 'img:' + f.name;
+        images[key] = im;
+        if (rt.backdrops.indexOf(key) < 0) rt.backdrops.push(key);
+        rt.backdrop = key;
+        draw();
+      };
+      im.src = rd.result;
+    };
+    rd.readAsDataURL(f);
+    e.target.value = '';
   });
 
   // استعادة آخر عمل

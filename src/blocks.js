@@ -44,6 +44,11 @@
       return (rt ? rt.backdrops : ['sky', 'night', 'grid', 'sand', 'grass', 'white'])
         .map(function (b) { return [names[b] || b, b]; });
     }
+    function cloneOpts() {
+      const opts = [['نفسي', 'myself']];
+      (rt ? rt.sprites : []).forEach(function (s) { opts.push([s.name, s.name]); });
+      return opts;
+    }
     function touchOpts() {
       const opts = [['مؤشر الفأرة', 'mouse'], ['الحافة', 'edge']];
       (rt ? rt.sprites : []).forEach(function (s) { opts.push([s.name, s.name]); });
@@ -119,7 +124,8 @@
     stack('lb_next_backdrop', '🖼️ الخلفية التالية', C.looks);
 
     // ===== الصوت =====
-    stack('lb_tone', '🎵 شغّل نغمة بتردد %1 لمدة %2 ثانية', C.sound, [N('FREQ'), N('SECS')]);
+    stack('lb_tone', '🎵 شغّل نغمة بتردد %1 بآلة %2 لمدة %3 ثانية', C.sound,
+      [N('FREQ'), { type: 'field_dropdown', name: 'INST', options: [['بيانو', 'sine'], ['ناي', 'triangle'], ['كمنجة', 'sawtooth'], ['إيقاع', 'square']] }, N('SECS')]);
     stack('lb_drum', '🥁 اضرب طبلة %1 لمدة %2 ثانية', C.sound,
       [{ type: 'field_dropdown', name: 'KIND', options: [['خفيفة', 'tick'], ['قوية', 'boom'], ['جرس', 'bell']] }, N('SECS')]);
 
@@ -134,6 +140,20 @@
     stack('lb_pen_size', '📏 حجم القلم %1', C.pen, [N('SIZE')]);
     stack('lb_stamp', '🖼️ ختم', C.pen);
     stack('lb_clear', '🧽 امسح كل الرسوم', C.pen);
+
+    // ===== المؤثرات والطبقات والنسخ =====
+    hat('lb_backdrop_event', '🖼️ عند تبديل الخلفية إلى %1 %2 %3', C.events,
+      [{ type: 'field_dropdown', name: 'BACKDROP', options: backdropOpts }, DUMMY(), { type: 'input_statement', name: 'DO' }]);
+    stack('lb_effect_change', '✨ غيّر مؤثر %1 بمقدار %2', C.looks,
+      [{ type: 'field_dropdown', name: 'FX', options: [['اللون', 'color'], ['الشفافية', 'ghost']] }, N('D')]);
+    stack('lb_effect_set', '✨ اجعل مؤثر %1 = %2', C.looks,
+      [{ type: 'field_dropdown', name: 'FX', options: [['اللون', 'color'], ['الشفافية', 'ghost']] }, N('V')]);
+    stack('lb_effect_clear', '✨ امسح المؤثرات', C.looks);
+    stack('lb_layer', '📚 اذهب إلى %1', C.looks,
+      [{ type: 'field_dropdown', name: 'WHERE', options: [['المقدمة', 'front'], ['الخلف', 'back']] }]);
+    stack('lb_clone', '👥 أنشئ نسخة من %1', C.control, [{ type: 'field_dropdown', name: 'TARGET', options: cloneOpts }]);
+    hat('lb_clone_start', '👥 عند البدء كنسخة %1 %2', C.control, [DUMMY(), { type: 'input_statement', name: 'DO' }]);
+    stack('lb_delete_clone', '👥 احذف هذه النسخة', C.control);
 
     // ===== الاستشعار =====
     stack('lb_ask', '❓ اسأل %1 وانتظر', C.sensing, [T('Q')]);
@@ -208,7 +228,7 @@
     F['lb_set_backdrop'] = function (b) { return 'await __rt.setBackdrop(' + JSON.stringify(b.getFieldValue('BACKDROP')) + ');\n'; };
     F['lb_next_backdrop'] = function () { return 'await __rt.nextBackdrop();\n'; };
 
-    F['lb_tone'] = function (b) { return 'await __rt.playTone(' + v(b, 'FREQ') + ', ' + v(b, 'SECS') + ');\n'; };
+    F['lb_tone'] = function (b) { return 'await __rt.playTone(' + v(b, 'FREQ') + ', ' + v(b, 'SECS') + ', ' + JSON.stringify(b.getFieldValue('INST')) + ');\n'; };
     F['lb_drum'] = function (b) { return 'await __rt.playDrum(' + JSON.stringify(b.getFieldValue('KIND')) + ', ' + v(b, 'SECS') + ');\n'; };
 
     F['lb_pen_down'] = function () { return 'await __rt.penDown(__s);\n'; };
@@ -217,6 +237,15 @@
     F['lb_pen_size'] = function (b) { return 'await __rt.setPenSize(__s, ' + v(b, 'SIZE') + ');\n'; };
     F['lb_stamp'] = function () { return 'await __rt.stamp(__s);\n'; };
     F['lb_clear'] = function () { return 'await __rt.clearPen();\n'; };
+
+    F['lb_backdrop_event'] = function (b) { return '__rt.on(' + JSON.stringify('backdrop:' + b.getFieldValue('BACKDROP')) + ', async function(__s) {\n' + st(b, 'DO') + '});\n'; };
+    F['lb_effect_change'] = function (b) { return 'await __rt.changeEffect(__s, ' + JSON.stringify(b.getFieldValue('FX')) + ', ' + v(b, 'D') + ');\n'; };
+    F['lb_effect_set'] = function (b) { return 'await __rt.setEffect(__s, ' + JSON.stringify(b.getFieldValue('FX')) + ', ' + v(b, 'V') + ');\n'; };
+    F['lb_effect_clear'] = function () { return 'await __rt.clearEffects(__s);\n'; };
+    F['lb_layer'] = function (b) { return 'await __rt.toLayer(__s, ' + JSON.stringify(b.getFieldValue('WHERE')) + ');\n'; };
+    F['lb_clone'] = function (b) { return 'await __rt.createClone(__s, ' + JSON.stringify(b.getFieldValue('TARGET')) + ');\n'; };
+    F['lb_clone_start'] = function (b) { return "__rt.on('clone', async function(__s) {\n" + st(b, 'DO') + '});\n'; };
+    F['lb_delete_clone'] = function () { return 'await __rt.deleteClone(__s);\n'; };
 
     F['lb_ask'] = function (b) { return 'await __rt.ask(__s, ' + vs(b, 'Q') + ');\n'; };
     F['lb_answer'] = function () { return ['__rt.answer', ORDER_ATOMIC]; };
@@ -229,11 +258,24 @@
     F['lb_reset_timer'] = function () { return 'await __rt.resetTimer();\n'; };
 
     // الإجراءات (لبناتي): نجعلها async حتى تعمل اللبنات المتحركة داخلها
-    // مولدات التعريف في Blockly تخزن الكود في definitions_ وتعيد null، لذلك نغلّف finish
-    const oldFinish = jg.finish.bind(jg);
-    jg.finish = function (code) {
-      return oldFinish(code).replace(/(^|\n)function /g, '$1async function ');
-    };
+    // مولدات التعريف في Blockly تخزن الكود في definitions_ وتعيد null.
+    // نجعل تعريفات الإجراءات فقط async (وليس الدوال المساعدة مثل mathRandomInt التي تُستدعى بدون await).
+    function asyncifyDef(defFn) {
+      if (!defFn) return defFn;
+      return function (block, generator) {
+        const before = Object.keys(generator.definitions_ || {});
+        const out = defFn.call(this, block, generator);
+        const defs = generator.definitions_ || {};
+        Object.keys(defs).forEach(function (k) {
+          if (before.indexOf(k) < 0 && typeof defs[k] === 'string') {
+            defs[k] = defs[k].replace(/^function /, 'async function ');
+          }
+        });
+        return out;
+      };
+    }
+    if (F['procedures_defnoreturn']) F['procedures_defnoreturn'] = asyncifyDef(F['procedures_defnoreturn']);
+    if (F['procedures_defreturn']) F['procedures_defreturn'] = asyncifyDef(F['procedures_defreturn']);
     const oldCallNR = F['procedures_callnoreturn'];
     if (oldCallNR) F['procedures_callnoreturn'] = function () {
       return oldCallNR.apply(this, arguments).replace(/^([_A-Za-z][\w$]*\()/, 'await $1');
@@ -259,10 +301,10 @@
   const TOOLBOX = {
     kind: 'categoryToolbox',
     contents: [
-      { kind: 'category', name: 'الأحداث', colour: C.events, contents: ['lb_flag', 'lb_key', 'lb_click', 'lb_recv', 'lb_send', 'lb_send_wait'].map(k) },
-      { kind: 'category', name: 'التحكم', colour: C.control, contents: ['lb_wait', 'lb_repeat', 'lb_forever', 'lb_if', 'lb_ifelse', 'lb_repeat_until', 'lb_wait_until', 'lb_stop'].map(k) },
+      { kind: 'category', name: 'الأحداث', colour: C.events, contents: ['lb_flag', 'lb_key', 'lb_click', 'lb_recv', 'lb_backdrop_event', 'lb_send', 'lb_send_wait'].map(k) },
+      { kind: 'category', name: 'التحكم', colour: C.control, contents: ['lb_wait', 'lb_repeat', 'lb_forever', 'lb_if', 'lb_ifelse', 'lb_repeat_until', 'lb_wait_until', 'lb_clone', 'lb_clone_start', 'lb_delete_clone', 'lb_stop'].map(k) },
       { kind: 'category', name: 'الحركة', colour: C.motion, contents: ['lb_move', 'lb_turn_r', 'lb_turn_l', 'lb_goto', 'lb_goto_target', 'lb_glide', 'lb_point', 'lb_point_towards', 'lb_change_x', 'lb_set_x', 'lb_change_y', 'lb_set_y', 'lb_bounce', 'lb_rot_style', 'lb_x', 'lb_y', 'lb_dir'].map(k) },
-      { kind: 'category', name: 'المظهر', colour: C.looks, contents: ['lb_say', 'lb_say_secs', 'lb_think', 'lb_think_secs', 'lb_show', 'lb_hide', 'lb_change_size', 'lb_set_size', 'lb_set_costume', 'lb_next_costume', 'lb_set_backdrop', 'lb_next_backdrop'].map(k) },
+      { kind: 'category', name: 'المظهر', colour: C.looks, contents: ['lb_say', 'lb_say_secs', 'lb_think', 'lb_think_secs', 'lb_show', 'lb_hide', 'lb_change_size', 'lb_set_size', 'lb_effect_change', 'lb_effect_set', 'lb_effect_clear', 'lb_layer', 'lb_set_costume', 'lb_next_costume', 'lb_set_backdrop', 'lb_next_backdrop'].map(k) },
       { kind: 'category', name: 'الصوت', colour: C.sound, contents: ['lb_tone', 'lb_drum'].map(k) },
       { kind: 'category', name: 'القلم', colour: C.pen, contents: ['lb_pen_down', 'lb_pen_up', 'lb_pen_color', 'lb_pen_size', 'lb_stamp', 'lb_clear'].map(k) },
       { kind: 'category', name: 'الاستشعار', colour: C.sensing, contents: ['lb_ask', 'lb_answer', 'lb_mouse_x', 'lb_mouse_y', 'lb_key_pressed', 'lb_touching', 'lb_distance', 'lb_timer', 'lb_reset_timer'].map(k) },
