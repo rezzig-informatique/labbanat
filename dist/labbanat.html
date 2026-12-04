@@ -4,7 +4,7 @@
   الكود الخاص: فاتح رزيق — رزيق للإعلام الآلي (Rezzig Informatique) — رخصة MIT.
   يستخدم Blockly 13.5.0 (محرك اللبنات) — (c) Google — رخصة Apache-2.0 (انظر ملف NOTICES).
   لا يحتوي أي كود أو أصول من برنامج Scratch.
-  بني في: 2026-12-04T20:40:06.629Z
+  بني في: 2026-12-04T22:52:57.012Z
 -->
 <html lang="ar" dir="rtl">
 <head>
@@ -29,6 +29,9 @@
   #stagewrap:fullscreen #stage { width: min(100vw, calc(100vh * 4 / 3)); height: auto; }
   #stage { width: 480px; height: 360px; border-radius: 10px; border: 2px solid #94a3b8; background: #fff; display: block; touch-action: none; }
   #stagectl { position: absolute; top: 6px; right: 6px; display: flex; gap: 6px; z-index: 5; }
+  #loudmeter { position: absolute; top: 10px; left: 10px; z-index: 5; display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,.85); border-radius: 20px; padding: 4px 10px; font-size: 13px; font-weight: bold; color: #334155; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+  #loudmeter .lbar { width: 90px; height: 10px; background: #e2e8f0; border-radius: 5px; overflow: hidden; }
+  #lfill { height: 100%; width: 0; background: #22c55e; border-radius: 5px; transition: width .12s; }
   #stagectl button { width: 34px; height: 34px; border-radius: 50%; border: 0; font-size: 16px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
   #stageflag { background: #16a34a; color: #fff; }
   #stagestop { background: #dc2626; color: #fff; }
@@ -37,12 +40,20 @@
   .monvar { background: #f59e0b; color: #fff; border-radius: 6px; padding: 3px 8px; font-size: 12px; display: flex; gap: 6px; align-items: center; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
   .monvar b { font-weight: normal; opacity: .9; }
   .monvar .mv { background: #fff; color: #0f172a; border-radius: 4px; padding: 1px 8px; min-width: 42px; text-align: center; cursor: text; }
+  .monvar .mmode { background: rgba(255,255,255,.25); color: #fff; border: 0; border-radius: 4px; padding: 0 6px; font-size: 11px; cursor: pointer; line-height: 18px; }
+  .monslider { flex-wrap: wrap; max-width: 240px; }
+  .mslider { display: flex; align-items: center; gap: 4px; width: 100%; }
+  .mslider .mrange { flex: 1; min-width: 80px; accent-color: #b45309; height: 22px; cursor: pointer; }
+  .mslider .medit { background: #fde68a; color: #92400e; border-radius: 4px; padding: 0 5px; font-size: 11px; cursor: text; }
   .monlist { background: #fff; border: 2px solid #f59e0b; border-radius: 8px; width: 190px; font-size: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.25); overflow: hidden; }
   .monlist .mt { background: #f59e0b; color: #fff; padding: 3px 8px; font-size: 12px; }
   .monlist .mi { display: flex; gap: 6px; padding: 2px 8px; border-bottom: 1px solid #fde68a; }
   .monlist .mi span:first-child { color: #94a3b8; min-width: 20px; text-align: left; }
   .monlist .mitems { max-height: 110px; overflow-y: auto; }
   .monlist .mfoot { padding: 2px 8px; color: #64748b; font-size: 11px; background: #fffbeb; }
+  .monlist .mi .miv { flex: 1; cursor: text; }
+  .monlist .madd { color: #b45309; cursor: pointer; background: #fffbeb; }
+  #monpanel .mdel { margin-inline-start: auto; border: 0; background: none; cursor: pointer; font-size: 13px; }
   #askbox { position: absolute; bottom: 8px; right: 8px; left: 8px; display: none; gap: 6px; background: #fff; border: 2px solid #6366f1; border-radius: 10px; padding: 8px; align-items: center; z-index: 6; }
   #askq { font-size: 13px; color: #1e293b; flex: 1; }
   #askin { border: 1px solid #94a3b8; border-radius: 6px; padding: 5px 8px; font-family: inherit; width: 140px; }
@@ -78,6 +89,20 @@
   #tourbox .tbtns button { border: 0; border-radius: 8px; padding: 6px 14px; cursor: pointer; font-family: inherit; }
   #tournext { background: #2563eb; color: #fff; }
   #tourskip { background: #e2e8f0; color: #0f172a; }
+  #bdswitch { position: absolute; top: 52px; inset-inline-end: 8px; display: none; grid-template-columns: repeat(3, 1fr); gap: 6px; background: rgba(255,255,255,.96); border-radius: 10px; padding: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.2); z-index: 6; max-width: 320px; }
+  #bdswitch .bd { border: 2px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; font-size: 12px; cursor: pointer; text-align: center; background: #f8fafc; }
+  #bdswitch .bd.sel { border-color: #2563eb; background: #dbeafe; font-weight: bold; }
+  #projpanel .prow { display: flex; gap: 6px; margin: 6px 0; }
+  #projpanel .prow input { flex: 1; border: 1px solid #cbd5e1; border-radius: 8px; padding: 7px 10px; font-family: inherit; font-size: 13px; }
+  #projpanel .prow button { border: 0; background: #16a34a; color: #fff; border-radius: 8px; padding: 7px 14px; cursor: pointer; font-family: inherit; }
+  #projlist .mrow { display: flex; align-items: center; gap: 6px; justify-content: space-between; padding: 4px 2px; border-bottom: 1px solid #f1f5f9; }
+  #projlist button { border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 6px; padding: 3px 10px; cursor: pointer; font-family: inherit; font-size: 12px; }
+  #searchwrap { position: relative; }
+  #searchbox { border: 0; border-radius: 8px; padding: 7px 10px; font-family: inherit; font-size: 13px; width: 150px; background: rgba(255,255,255,.92); }
+  #searchres { position: absolute; top: 110%; right: 0; background: #fff; color: #0f172a; border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.18); min-width: 220px; max-height: 280px; overflow-y: auto; display: none; z-index: 60; }
+  #searchres .sr { display: flex; align-items: center; gap: 8px; padding: 8px 10px; cursor: pointer; font-size: 13px; }
+  #searchres .sr:hover { background: #eff6ff; }
+  #searchres .sr .dot { width: 12px; height: 12px; border-radius: 4px; flex: 0 0 auto; }
   #examples .ex { display: block; width: 100%; text-align: right; border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; cursor: pointer; font-family: inherit; font-size: 13px; }
   #examples .ex:hover { border-color: #6366f1; background: #eef2ff; }
   #examples .ex small { display: block; color: #64748b; font-size: 11px; margin-top: 2px; }
@@ -85,6 +110,13 @@
   #monpanel .mrow:hover { background: #f1f5f9; border-radius: 6px; }
   #monpanel .empty { color: #94a3b8; font-size: 12px; padding: 6px; }
   #blocklyDiv { flex: 1; min-width: 0; }
+  /* وضع اللاعب (صفحة لعبة مُصدّرة): أخفِ المحرر وأظهر المسرح فقط */
+  body.player #blocklyDiv, body.player #props, body.player #sprites, body.player .dropdown, body.player #codepanel { display: none !important; }
+  body.player header button, body.player header .spd, body.player header #searchwrap, body.player header #status { display: none !important; }
+  body.player #side { flex: 1; align-items: center; border: 0; background: #f1f5f9; }
+  body.player #stagewrap { margin-top: 10px; }
+  /* سحب وإفلات الملفات */
+  body.dropzone::after { content: '📂 أفلت الملف هنا لفتحه'; position: fixed; inset: 12px; z-index: 999; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: bold; color: #1d4ed8; background: rgba(219,234,254,.85); border: 3px dashed #3b82f6; border-radius: 16px; pointer-events: none; }
   #codepanel { position: fixed; bottom: 0; left: 0; width: 46%; height: 38%; background: #0f172a; color: #a5f3fc; display: none; flex-direction: column; z-index: 50; border-top: 3px solid #6366f1; }
   #codepanel header2 { color: #fff; padding: 6px 10px; font-size: 13px; background: #1e293b; display: block; }
   #codetxt { flex: 1; overflow: auto; padding: 10px; font-family: Consolas, monospace; font-size: 12px; direction: ltr; text-align: left; white-space: pre; }
@@ -150,7 +182,9 @@
   <button id="codetoggle">&lt;/&gt; الكود</button>
   <button id="save">💾 حفظ المشروع</button>
   <button id="open">📂 فتح</button>
+  <button id="projbtn">🗂️ مشاريعي</button>
   <button id="new">✨ جديد</button>
+  <span id="searchwrap"><input id="searchbox" placeholder="🔍 ابحث عن لبنة..."><div id="searchres"></div></span>
   <button id="examplesbtn">📚 أمثلة</button>
   <button id="monbtn">📟 العدادات</button>
   <button id="paintbtn">🖌️ ارسم زياً</button>
@@ -167,7 +201,9 @@
   <div id="side">
     <div id="stagewrap">
       <canvas id="stage" width="480" height="360"></canvas>
-      <div id="stagectl"><button id="stageflag" title="تشغيل">🚩</button><button id="stagestop" title="إيقاف">⏹</button><button id="padbtn" title="أزرار اللمس">🎮</button></div>
+      <div id="loudmeter" style="display:none" title="شدة الصوت الحالية">🎙️ <div class="lbar"><div id="lfill"></div></div><span id="lnum">0</span></div>
+      <div id="stagectl"><button id="stageflag" title="تشغيل">🚩</button><button id="stagestop" title="إيقاف">⏹</button><button id="padbtn" title="أزرار اللمس">🎮</button><button id="bdsbtn" title="تبديل الخلفية">🖼️</button><button id="gridbtn" title="شبكة الإحداثيات">📐</button><button id="shotbtn" title="حفظ صورة المسرح">📷</button></div>
+      <div id="bdswitch"></div>
       <div id="gamepad">
         <div id="gpad-dpad">
           <button class="gbtn" data-k="ArrowUp" title="أعلى">▲</button>
@@ -192,14 +228,25 @@
       <label>الحجم ٪ <input id="psize" type="number"></label>
       <label><input id="pvis" type="checkbox"> ظاهر</label>
       <label>الزي <select id="pcost"></select></label>
+      <span id="rotbtns">
+        <button id="prot-all" title="دوران حر">🔄</button><button id="prot-lr" title="يمين/يسار فقط">↔️</button><button id="prot-none" title="بلا دوران">⛔</button>
+      </span>
       <button id="pedit" title="تحرير الزي المرسوم">🖌️ تحرير الزي</button>
       <button id="pdup">نسخ الكائن</button>
+      <button id="pexp" title="تصدير الكائن كملف">⬇ تصدير</button>
+      <button id="pimp" title="استيراد كائن من ملف">⬆ استيراد</button>
     </div>
     <div id="examples" class="dropdown">
       <div class="dhead">📚 مشاريع جاهزة للتعلم — اختر مثالاً:</div>
     </div>
     <div id="monpanel" class="dropdown">
       <div class="dhead">📟 اختر ما يظهر على المسرح:</div>
+    </div>
+    <div id="projpanel" class="dropdown">
+      <div class="dhead">🗂️ مشاريعي المحفوظة على هذا الجهاز:</div>
+      <div class="prow"><input id="projname" placeholder="اسم المشروع"><button id="projsave">💾 احفظ</button></div>
+      <button id="projweb" title="صدّر مشروعك كصفحة ويب مستقلة تعمل دون إنترنت">🌐 انشر كلعبة ويب</button>
+      <div id="projlist"></div>
     </div>
     <div id="sndpanel" class="dropdown">
       <div class="dhead">🔊 الأصوات المسجلة بصوتك:</div>
@@ -232,11 +279,12 @@
     <div id="about">
       <div id="aboutin">
         <h2>🧱 لبنات</h2>
-        <div class="ver">الإصدار 0.3</div>
+        <div class="ver">الإصدار 1.10.7</div>
         <p>بيئة برمجة باللبنات للأطفال: عربية بالكامل، مجانية، تعمل دون إنترنت من ملف واحد.</p>
         <p>من تطوير <b>فاتح رزيق — رزيق للإعلام الآلي (Rezzig Informatique)</b><br>الترخيص: MIT (كود مفتوح ومجاني)</p>
         <p>محرك اللبنات: Blockly 11.2.0 من Google بترخيص Apache-2.0.<br>لا يحتوي أي كود أو أصول من سكراتش.</p>
         <button id="tourbtn">🎓 جولة تعليمية</button>
+        <button id="cleanupbtn">🧹 رتّب اللبنات</button>
         <button id="aboutclose">إغلاق</button>
       </div>
     </div>
@@ -2957,7 +3005,9 @@ return Blockly.Msg;
       this.onchange = opts.onchange || null;
       this.answer = '';
       this.vars = {};        // قيم المتغيرات والقوائم (مفتاحها معرّف المتغير في Blockly)
+      this._watcherFired = {}; // مفاتيح مراقبة الأحداث التي أُطلقت
       this.monitors = {};    // معرّف متغير -> true إذا كان عداده ظاهراً على المسرح
+      this.monitorMode = {}; // معرّف متغير -> {mode:'slider', min, max} لعرض المنزلق
       this.monitorPos = {};  // معرّف متغير -> {x, y} موضع العداد على المسرح (نسبة 0..1)
       this.imageData = {};   // 'img:الاسم' -> dataURL للصور المرفوعة والمرسومة (تُحفظ مع المشروع)
     }
@@ -2981,7 +3031,7 @@ return Blockly.Msg;
     on(event, fn) {
       (this.handlers[event] = this.handlers[event] || []).push(fn);
     }
-    clearHandlers() { this.handlers = {}; }
+    clearHandlers() { this.handlers = {}; this._watcherFired = {}; }
     _launch(fn, sprite) {
       this.running++;
       const self = this;
@@ -3004,7 +3054,11 @@ return Blockly.Msg;
       const proms = this.emit('key:' + key);
       return proms.concat(this.emit('key:any'));
     }
-    clickSprite(id) { return this.emit('click:' + id); }
+    clickSprite(id) {
+      const s = this.sprites.find(function (x) { return x.id === id; }) || null;
+      const a = this.emit('click', s);
+      return a.concat(this.emit('click:' + id, s));
+    }
     // زر العلم الأخضر: يعيد الضبط ثم يشغّل كل معالجات "عند النقر على العلم"
     async greenFlag() {
       this.stopAll();
@@ -3014,6 +3068,7 @@ return Blockly.Msg;
       this.penStrokes = [];
       this.stamps = [];
       this.changed();
+      this._startWatchers();
       const proms = this.emit('flag');
       await Promise.all(proms);
     }
@@ -3030,6 +3085,7 @@ return Blockly.Msg;
     async tick() {
       this.tickCount++;
       if (this.stopped) throw new StopScript();
+      this._checkWatchers();
       this.changed();
       if (this.testMode) return;
       if (this.speed >= 0.99) { await frame(); return; }
@@ -3191,6 +3247,23 @@ return Blockly.Msg;
       await this.tick();
     }
     async setPenColor(s, c) { s.pen.color = String(c || '#000000'); await this.tick(); }
+    async setPenHue(s, h) {
+      // درجة اللون 0..360 -> لون كامل التشبع والسطوع
+      let H = num(h, 0) % 360; if (H < 0) H += 360;
+      const f = function (n) {
+        const k = (n + H / 30) % 12;
+        const a = 0.5 * 1; // chroma عند S=1,L=0.5
+        const c = 0.5 - Math.max(-0.5, Math.min(k - 3, 9 - k, 0.5));
+        return Math.round(c * 255);
+      };
+      s.pen.color = '#' + [f(0), f(8), f(4)].map(function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+      await this.tick();
+    }
+    async setPenRGB(s, r, g, b) {
+      const c = function (x) { return Math.max(0, Math.min(255, Math.round(num(x, 0)))); };
+      s.pen.color = '#' + [c(r), c(g), c(b)].map(function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+      await this.tick();
+    }
     async setPenSize(s, v) { s.pen.size = Math.max(1, Math.min(100, num(v, 3))); await this.tick(); }
     async stamp(s) {
       this.stamps.push({ costume: s.costume, x: s.x, y: s.y, dir: s.dir, size: s.size,
@@ -3257,6 +3330,22 @@ return Blockly.Msg;
       return this.input.keys.has(key);
     }
     mouseX() { return this.input.mouseX; }
+    mouseDown() { return !!this.input.mouseDown; }
+    touchingColor(s, hex) { return this.colorProbe ? this.colorProbe(s, hex, null) : false; }
+    colorTouchingColor(s, hex1, hex2) { return this.colorProbe ? this.colorProbe(s, hex1, hex2) : false; }
+    daysSince2000() { return (Date.now() - Date.UTC(2000, 0, 1)) / 86400000; }
+    spriteProp(target, prop) {
+      const s = this.sprites.find(function (x) { return x.name === target; }) || this.sprites[0];
+      if (!s) return '';
+      if (prop === 'x') return Math.round(s.x);
+      if (prop === 'y') return Math.round(s.y);
+      if (prop === 'dir') return Math.round(s.dir);
+      if (prop === 'size') return Math.round(s.size);
+      if (prop === 'costume') return (s.costumeIndex || 0) + 1;
+      if (prop === 'name') return s.name;
+      return '';
+    }
+    async setDragMode(s, mode) { s.draggable = mode !== 'nodrag'; await this.tick(); }
     mouseY() { return this.input.mouseY; }
     touching(s, target) {
       if (target === 'edge') {
@@ -3276,11 +3365,70 @@ return Blockly.Msg;
       return Math.round(Math.hypot(t[0] - s.x, t[1] - s.y) * 10) / 10;
     }
     timer() { return Math.round((now() - this.timerStart) / 100) / 10; }
+    loudness() { return this.loudnessFn ? Math.round(this.loudnessFn()) : 0; }
+    currentNow(part) {
+      const d = new Date();
+      switch (part) {
+        case 'year': return d.getFullYear();
+        case 'month': return d.getMonth() + 1;
+        case 'day': return d.getDate();
+        case 'hour': return d.getHours();
+        case 'minute': return d.getMinutes();
+        case 'second': return d.getSeconds();
+        case 'weekday': return d.getDay() + 1; // 1 = الأحد
+        default: return 0;
+      }
+    }
+    _checkWatchers() {
+      if (this.stopped) return;
+      const keys = Object.keys(this.handlers);
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        if (k.indexOf('when:loudness:') === 0) {
+          const thr2 = parseFloat(k.slice(14));
+          if (isNaN(thr2)) continue;
+          const lv = this.loudness();
+          if (lv > thr2 && !this._watcherFired[k]) { this._watcherFired[k] = true; this.emit(k); }
+          else if (lv <= thr2 && this._watcherFired[k]) { delete this._watcherFired[k]; }
+          continue;
+        }
+        if (k.indexOf('when:timer:') !== 0) continue;
+        const thr = parseFloat(k.slice(11));
+        if (isNaN(thr)) continue;
+        const t = this.timer();
+        if (t > thr && !this._watcherFired[k]) {
+          this._watcherFired[k] = true;
+          this.emit(k);
+        } else if (t <= thr && this._watcherFired[k]) {
+          delete this._watcherFired[k];
+        }
+      }
+    }
+    listGet(id) {
+      if (!Array.isArray(this.vars[id])) this.vars[id] = [];
+      return this.vars[id];
+    }
+
+    async setMonitor(varId, on) {
+      if (!varId) { await this.tick(); return; }
+      if (on) this.monitors[varId] = true; else delete this.monitors[varId];
+      this.changed();
+      await this.tick();
+    }
     async resetTimer() { this.timerStart = now(); await this.tick(); }
 
     // ---------- الإيقاف ----------
     async stopThis() { throw new StopScript(); }
-    stopAll() { this.stopped = true; }
+    stopAll() { this.stopped = true; this._stopWatcherLoop(); }
+    _startWatchers() {
+      this._stopWatcherLoop();
+      if (this.testMode) return;
+      const self = this;
+      this._watcherTimer = setInterval(function () { self._checkWatchers(); }, 100);
+    }
+    _stopWatcherLoop() {
+      if (this._watcherTimer) { clearInterval(this._watcherTimer); this._watcherTimer = null; }
+    }
 
     // ---------- المؤثرات ----------
     async changeEffect(s, name, d) {
@@ -3341,6 +3489,7 @@ return Blockly.Msg;
         backdrops: this.backdrops.slice(),
         vars: Object.assign({}, this.vars),
         monitors: Object.assign({}, this.monitors),
+        monitorMode: JSON.parse(JSON.stringify(this.monitorMode)),
         monitorPos: JSON.parse(JSON.stringify(this.monitorPos)),
         imageData: Object.assign({}, this.imageData),
         volume: this.volume,
@@ -3363,6 +3512,7 @@ return Blockly.Msg;
       if (data.backdrops && data.backdrops.length) this.backdrops = data.backdrops.slice();
       this.vars = Object.assign({}, data.vars || {});
       this.monitors = Object.assign({}, data.monitors || {});
+      this.monitorMode = Object.assign({}, data.monitorMode || {});
       this.monitorPos = JSON.parse(JSON.stringify(data.monitorPos || {}));
       this.imageData = Object.assign({}, data.imageData || {});
       this.volume = (data.volume === undefined) ? 100 : Math.max(0, Math.min(100, num(data.volume, 100)));
@@ -3372,6 +3522,38 @@ return Blockly.Msg;
       this.changed();
     }
   }
+
+  // حماية مركزية: لبنات تعمل على كائن محذوف تصبح بلا أثر (منطق سكراتش) بدل خطأ غامض
+  ['move', 'turnRight', 'turnLeft', 'pointDir', 'pointTowards', 'goTo', 'goToTarget', 'glide',
+   'changeX', 'changeY', 'setX', 'setY', 'bounce', 'setRotationStyle', 'show', 'hide',
+   'changeSize', 'setSize', 'setCostume', 'nextCostume', 'penDown', 'penUp', 'setPenColor',
+   'setPenHue', 'setPenRGB', 'setPenSize', 'stamp', 'changeEffect', 'setEffect', 'clearEffects',
+   'toLayer', 'createClone', 'deleteClone', 'setDragMode'].forEach(function (m) {
+    const orig = Runtime.prototype[m];
+    Runtime.prototype[m] = async function (s) {
+      if (!s) { await this.tick(); return; }
+      return orig.apply(this, arguments);
+    };
+  });
+  ['say', 'think', 'ask'].forEach(function (m) {
+    const orig = Runtime.prototype[m];
+    Runtime.prototype[m] = async function (s) {
+      if (!s) { await this.tick(); return m === 'ask' ? '' : undefined; }
+      return orig.apply(this, arguments);
+    };
+  });
+  ['touching', 'touchingColor', 'colorTouchingColor'].forEach(function (m) {
+    const orig = Runtime.prototype[m];
+    Runtime.prototype[m] = function (s) {
+      if (!s) return false;
+      return orig.apply(this, arguments);
+    };
+  });
+  const origDistance = Runtime.prototype.distanceTo;
+  Runtime.prototype.distanceTo = function (s) {
+    if (!s) return 0;
+    return origDistance.apply(this, arguments);
+  };
 
   return {
     Runtime: Runtime,
@@ -3408,6 +3590,8 @@ return Blockly.Msg;
     ['سهم للأسفل', 'ArrowDown'], ['سهم لليمين', 'ArrowRight'], ['سهم لليسار', 'ArrowLeft'],
     ['دخول', 'Enter']
   ];
+
+  const SEARCH = [];
 
   function defineBlocks(Blockly, rt) {
 
@@ -3471,6 +3655,7 @@ return Blockly.Msg;
     hat('lb_key', '⌨️ عند ضغط مفتاح %1 %2 %3', C.events,
       [{ type: 'field_dropdown', name: 'KEY', options: KEY_OPTS }, DUMMY(), { type: 'input_statement', name: 'DO' }]);
     hat('lb_click', '🖱️ عند النقر على هذا الكائن %1 %2', C.events, [DUMMY(), { type: 'input_statement', name: 'DO' }]);
+    hat('lb_stage_click', '🖱️ عند النقر على المسرح %1 %2', C.events, [DUMMY(), { type: 'input_statement', name: 'DO' }]);
     hat('lb_recv', '📢 عند استلام رسالة %1 %2 %3', C.events,
       [{ type: 'field_input', name: 'MSG', text: 'رسالة' }, DUMMY(), { type: 'input_statement', name: 'DO' }]);
     stack('lb_send', '📢 أرسل رسالة %1', C.events, [{ type: 'field_input', name: 'MSG', text: 'رسالة' }]);
@@ -3543,6 +3728,8 @@ return Blockly.Msg;
       ['أسود', '#000000'], ['أبيض', '#ffffff']
     ] }]);
     stack('lb_pen_size', '📏 حجم القلم %1', C.pen, [N('SIZE')]);
+    stack('lb_pen_hue', '🌈 لون القلم درجة اللون %1', C.pen, [N('H')]);
+    stack('lb_pen_rgb', '🎛️ لون القلم أحمر %1 أخضر %2 أزرق %3', C.pen, [N('R'), N('G'), N('B')]);
     stack('lb_stamp', '🖼️ ختم', C.pen);
     stack('lb_clear', '🧽 امسح كل الرسوم', C.pen);
 
@@ -3563,30 +3750,90 @@ return Blockly.Msg;
     // ===== الاستشعار =====
     stack('lb_ask', '❓ اسأل %1 وانتظر', C.sensing, [T('Q')]);
     val('lb_answer', 'الإجابة', C.sensing, [], 'String');
+    val('lb_mouse_down', 'هل زر الفأرة مضغوط؟', C.sensing, [], 'Boolean');
+    stack('lb_drag_mode', '🖐️ اجعل هذا الكائن %1', C.motion, [{ type: 'field_dropdown', name: 'MODE', options: [['قابلاً للسحب', 'drag'], ['غير قابل للسحب', 'nodrag']] }]);
+    val('lb_days2000', '📆 أيام منذ عام 2000', C.sensing, [], 'Number');
+    const SENSOR_COLORS = [
+      ['أحمر', '#ef4444'], ['أخضر', '#22c55e'], ['أزرق', '#3b82f6'], ['أصفر', '#eab308'],
+      ['برتقالي', '#f97316'], ['بنفسجي', '#a855f7'], ['وردي', '#ec4899'], ['بني', '#92400e'],
+      ['أبيض', '#ffffff'], ['أسود', '#000000'], ['رمادي', '#94a3b8']
+    ];
+    val('lb_touching_color', '🎨 هل يلامس اللون %1؟', C.sensing, [{ type: 'field_dropdown', name: 'COLOR', options: SENSOR_COLORS }], 'Boolean');
+    val('lb_color_touching', '🎨 هل اللون %1 يلامس اللون %2؟', C.sensing,
+      [{ type: 'field_dropdown', name: 'COLOR', options: SENSOR_COLORS },
+       { type: 'field_dropdown', name: 'COLOR2', options: SENSOR_COLORS }], 'Boolean');
+    val('lb_sprite_prop', '%1 من الكائن %2', C.sensing,
+      [{ type: 'field_dropdown', name: 'PROP', options: [['س', 'x'], ['ص', 'y'], ['الاتجاه', 'dir'], ['الحجم', 'size'], ['رقم الزي', 'costume'], ['الاسم', 'name']] },
+       { type: 'field_dropdown', name: 'TARGET', options: spriteOpts }]);
     val('lb_mouse_x', 'س للفأرة', C.sensing, [], 'Number');
     val('lb_mouse_y', 'ص للفأرة', C.sensing, [], 'Number');
+    val('lb_loudness', '🎙️ شدة الصوت', C.sensing, [], 'Number');
     val('lb_key_pressed', 'المفتاح %1 مضغوط؟', C.sensing, [{ type: 'field_dropdown', name: 'KEY', options: KEY_OPTS }], 'Boolean');
     val('lb_touching', 'يلامس %1 ؟', C.sensing, [{ type: 'field_dropdown', name: 'TARGET', options: touchOpts }], 'Boolean');
     val('lb_distance', 'المسافة إلى %1', C.sensing, [{ type: 'field_dropdown', name: 'TARGET', options: touchOpts }], 'Number');
     val('lb_timer', 'المؤقت', C.sensing, [], 'Number');
     stack('lb_reset_timer', '⏲️ صفّر المؤقت', C.sensing);
+    val('lb_current', '🕐 الآن: %1', C.sensing, [{ type: 'field_dropdown', name: 'PART', options: [
+      ['السنة', 'year'], ['الشهر', 'month'], ['اليوم', 'day'], ['الساعة', 'hour'],
+      ['الدقيقة', 'minute'], ['الثانية', 'second'], ['يوم الأسبوع', 'weekday']
+    ] }], 'Number');
+    hat('lb_when_timer', '⏰ عندما يتجاوز المؤقت %1 %2 %3', C.events,
+      [N('SECS'), DUMMY(), { type: 'input_statement', name: 'DO' }]);
+    hat('lb_when_loudness', '🎙️ عندما تتجاوز شدة الصوت %1 %2 %3', C.events,
+      [N('LEVEL', 10), DUMMY(), { type: 'input_statement', name: 'DO' }]);
+    // إظهار/إخفاء عدادات المتغيرات (تُضاف لفئة المتغيرات ديناميكياً من التطبيق)
+    stack('lb_show_monitor', '👁️ أظهر عداد %1', '#ef4444', [{ type: 'field_variable', name: 'VAR' }]);
+    stack('lb_hide_monitor', '🚫 اخفِ عداد %1', '#ef4444', [{ type: 'field_variable', name: 'VAR' }]);
+
+    // ===== القوائم (أسلوب سكراتش: لبنات عربية مخصصة) =====
+    const LISTVAR = function () { return { type: 'field_variable', name: 'LIST', variableTypes: ['list'], defaultType: 'list' }; };
+    stack('lb_list_add', '📥 أضف %1 إلى %2', '#8b5cf6', [T('VALUE'), LISTVAR()]);
+    stack('lb_list_delete', '🗑️ احذف العنصر %1 من %2', '#8b5cf6', [N('NUM'), LISTVAR()]);
+    stack('lb_list_delete_all', '🧹 احذف كل عناصر %1', '#8b5cf6', [LISTVAR()]);
+    stack('lb_list_insert', '📥 أدرج %1 في الموضع %2 من %3', '#8b5cf6', [T('VALUE'), N('NUM'), LISTVAR()]);
+    stack('lb_list_replace', '✏️ استبدل العنصر %1 من %2 بـ %3', '#8b5cf6', [N('NUM'), LISTVAR(), T('VALUE')]);
+    val('lb_list_item', '🔢 العنصر %1 من %2', '#8b5cf6', [N('NUM'), LISTVAR()]);
+    val('lb_list_index', '🔎 موضع %1 في %2', '#8b5cf6', [T('VALUE'), LISTVAR()]);
+    val('lb_list_length', '📏 طول %1', '#8b5cf6', [LISTVAR()], 'Number');
+    val('lb_list_contains', '❓ هل %1 تحتوي على %2؟', '#8b5cf6', [LISTVAR(), T('VALUE')], 'Boolean');
     stack('lb_pad_show', '🎮 أظهر أزرار اللمس على المسرح', C.sensing);
     stack('lb_pad_hide', '🎮 أخفِ أزرار اللمس', C.sensing);
 
     Blockly.defineBlocksWithJsonArray(json);
+    // فهرس بحث اللبنات: نوع + نص عربي مبسّط (تستخدمه خانة البحث في الواجهة)
+    SEARCH.length = 0;
+    json.forEach(function (j) {
+      SEARCH.push({
+        type: j.type,
+        text: String(j.message0 || '').replace(/%\d+/g, ' ').replace(/\s+/g, ' ').trim(),
+        colour: j.colour
+      });
+    });
 
     // ===== المولدات =====
     const jg = Blockly.JavaScript || (typeof javascript !== 'undefined' ? javascript.javascriptGenerator : null);
     const F = jg.forBlock;
     const ORDER_NONE = 0, ORDER_ATOMIC = 99;
     const st = function (b, n) { return jg.statementToCode(b, n); };
+    // القبعات: ابتلاع سلسلة «التالي» داخل الجسم حتى لا تخرج كوداً عاماً بلا __s
+    const HAT_TYPES = ['lb_flag', 'lb_key', 'lb_click', 'lb_stage_click', 'lb_recv', 'lb_backdrop_event', 'lb_clone_start', 'lb_when_timer', 'lb_when_loudness'];
+    const nxt = function (b) {
+      const nb = b.nextConnection && b.nextConnection.targetBlock();
+      return nb ? jg.blockToCode(nb) : '';
+    };
+    const origScrub = jg.scrub_.bind(jg);
+    jg.scrub_ = function (blk, code, only) {
+      if (blk && HAT_TYPES.indexOf(blk.type) >= 0) return code;
+      return origScrub(blk, code, only);
+    };
     const v = function (b, n) { return jg.valueToCode(b, n, ORDER_NONE) || '0'; };
     const vs = function (b, n) { const c = jg.valueToCode(b, n, ORDER_NONE); return c === '' ? "''" : c; };
 
-    F['lb_flag'] = function (b) { return "__rt.on('flag', async function(__s) {\n" + st(b, 'DO') + '});\n'; };
-    F['lb_key'] = function (b) { return "__rt.on('key:" + b.getFieldValue('KEY') + "', async function(__s) {\n" + st(b, 'DO') + '});\n'; };
-    F['lb_click'] = function (b) { return "__rt.on('click:' + __s.id, async function(__s) {\n" + st(b, 'DO') + '});\n'; };
-    F['lb_recv'] = function (b) { return '__rt.on(' + JSON.stringify('broadcast:' + b.getFieldValue('MSG')) + ', async function(__s) {\n' + st(b, 'DO') + '});\n'; };
+    F['lb_flag'] = function (b) { return "__rt.on('flag', async function(__s) {\n" + st(b, 'DO') + nxt(b) + '});\n'; };
+    F['lb_key'] = function (b) { return "__rt.on('key:" + b.getFieldValue('KEY') + "', async function(__s) {\n" + st(b, 'DO') + nxt(b) + '});\n'; };
+    F['lb_click'] = function (b) { return "__rt.on('click', async function(__s) {\n" + st(b, 'DO') + nxt(b) + '});\n'; };
+    F['lb_stage_click'] = function (b) { return "__rt.on('stageclick', async function(__s) {\n" + st(b, 'DO') + nxt(b) + '});\n'; };
+    F['lb_recv'] = function (b) { return '__rt.on(' + JSON.stringify('broadcast:' + b.getFieldValue('MSG')) + ', async function(__s) {\n' + st(b, 'DO') + nxt(b) + '});\n'; };
     F['lb_send'] = function (b) { return 'await __rt.broadcast(' + JSON.stringify(b.getFieldValue('MSG')) + ');\n'; };
     F['lb_send_wait'] = function (b) { return 'await __rt.broadcastAndWait(' + JSON.stringify(b.getFieldValue('MSG')) + ');\n'; };
 
@@ -3618,9 +3865,9 @@ return Blockly.Msg;
     F['lb_set_y'] = function (b) { return 'await __rt.setY(__s, ' + v(b, 'Y') + ');\n'; };
     F['lb_bounce'] = function () { return 'await __rt.bounce(__s);\n'; };
     F['lb_rot_style'] = function (b) { return 'await __rt.setRotationStyle(__s, ' + JSON.stringify(b.getFieldValue('STYLE')) + ');\n'; };
-    F['lb_x'] = function () { return ['__s.x', ORDER_ATOMIC]; };
-    F['lb_y'] = function () { return ['__s.y', ORDER_ATOMIC]; };
-    F['lb_dir'] = function () { return ['__s.dir', ORDER_ATOMIC]; };
+    F['lb_x'] = function () { return ['(__s ? __s.x : 0)', ORDER_ATOMIC]; };
+    F['lb_y'] = function () { return ['(__s ? __s.y : 0)', ORDER_ATOMIC]; };
+    F['lb_dir'] = function () { return ['(__s ? __s.dir : 90)', ORDER_ATOMIC]; };
 
     F['lb_say'] = function (b) { return 'await __rt.say(__s, ' + vs(b, 'TEXT') + ');\n'; };
     F['lb_say_secs'] = function (b) { return 'await __rt.say(__s, ' + vs(b, 'TEXT') + ', ' + v(b, 'SECS') + ');\n'; };
@@ -3634,9 +3881,9 @@ return Blockly.Msg;
     F['lb_next_costume'] = function () { return 'await __rt.nextCostume(__s);\n'; };
     F['lb_set_backdrop'] = function (b) { return 'await __rt.setBackdrop(' + JSON.stringify(b.getFieldValue('BACKDROP')) + ');\n'; };
     F['lb_next_backdrop'] = function () { return 'await __rt.nextBackdrop();\n'; };
-    F['lb_costume_num'] = function () { return ['(__s.costumeIndex + 1)', ORDER_ATOMIC]; };
+    F['lb_costume_num'] = function () { return ['(__s ? __s.costumeIndex + 1 : 0)', ORDER_ATOMIC]; };
     F['lb_backdrop_num'] = function () { return ['(__rt.backdrops.indexOf(__rt.backdrop) + 1)', ORDER_ATOMIC]; };
-    F['lb_size'] = function () { return ['__s.size', ORDER_ATOMIC]; };
+    F['lb_size'] = function () { return ['(__s ? __s.size : 100)', ORDER_ATOMIC]; };
 
     F['lb_tone'] = function (b) { return 'await __rt.playTone(' + v(b, 'FREQ') + ', ' + v(b, 'SECS') + ', ' + JSON.stringify(b.getFieldValue('INST')) + ');\n'; };
     F['lb_drum'] = function (b) { return 'await __rt.playDrum(' + JSON.stringify(b.getFieldValue('KIND')) + ', ' + v(b, 'SECS') + ');\n'; };
@@ -3653,27 +3900,122 @@ return Blockly.Msg;
     F['lb_pen_up'] = function () { return 'await __rt.penUp(__s);\n'; };
     F['lb_pen_color'] = function (b) { return 'await __rt.setPenColor(__s, ' + JSON.stringify(b.getFieldValue('COLOR')) + ');\n'; };
     F['lb_pen_size'] = function (b) { return 'await __rt.setPenSize(__s, ' + v(b, 'SIZE') + ');\n'; };
+    F['lb_pen_hue'] = function (b) { return 'await __rt.setPenHue(__s, ' + v(b, 'H') + ');\n'; };
+    F['lb_pen_rgb'] = function (b) { return 'await __rt.setPenRGB(__s, ' + v(b, 'R') + ', ' + v(b, 'G') + ', ' + v(b, 'B') + ');\n'; };
     F['lb_stamp'] = function () { return 'await __rt.stamp(__s);\n'; };
     F['lb_clear'] = function () { return 'await __rt.clearPen();\n'; };
 
-    F['lb_backdrop_event'] = function (b) { return '__rt.on(' + JSON.stringify('backdrop:' + b.getFieldValue('BACKDROP')) + ', async function(__s) {\n' + st(b, 'DO') + '});\n'; };
+    F['lb_backdrop_event'] = function (b) { return '__rt.on(' + JSON.stringify('backdrop:' + b.getFieldValue('BACKDROP')) + ', async function(__s) {\n' + st(b, 'DO') + nxt(b) + '});\n'; };
     F['lb_effect_change'] = function (b) { return 'await __rt.changeEffect(__s, ' + JSON.stringify(b.getFieldValue('FX')) + ', ' + v(b, 'D') + ');\n'; };
     F['lb_effect_set'] = function (b) { return 'await __rt.setEffect(__s, ' + JSON.stringify(b.getFieldValue('FX')) + ', ' + v(b, 'V') + ');\n'; };
     F['lb_effect_clear'] = function () { return 'await __rt.clearEffects(__s);\n'; };
     F['lb_layer'] = function (b) { return 'await __rt.toLayer(__s, ' + JSON.stringify(b.getFieldValue('WHERE')) + ');\n'; };
     F['lb_clone'] = function (b) { return 'await __rt.createClone(__s, ' + JSON.stringify(b.getFieldValue('TARGET')) + ');\n'; };
-    F['lb_clone_start'] = function (b) { return "__rt.on('clone', async function(__s) {\n" + st(b, 'DO') + '});\n'; };
+    F['lb_clone_start'] = function (b) { return "__rt.on('clone', async function(__s) {\n" + st(b, 'DO') + nxt(b) + '});\n'; };
     F['lb_delete_clone'] = function () { return 'await __rt.deleteClone(__s);\n'; };
 
     F['lb_ask'] = function (b) { return 'await __rt.ask(__s, ' + vs(b, 'Q') + ');\n'; };
     F['lb_answer'] = function () { return ['__rt.answer', ORDER_ATOMIC]; };
+    F['lb_mouse_down'] = function () { return ['__rt.mouseDown()', ORDER_ATOMIC]; };
+    F['lb_drag_mode'] = function (b) { return 'await __rt.setDragMode(__s, ' + JSON.stringify(b.getFieldValue('MODE')) + ');\n'; };
+    F['lb_days2000'] = function () { return ['__rt.daysSince2000()', ORDER_ATOMIC]; };
+    F['lb_touching_color'] = function (b) { return ['__rt.touchingColor(__s, ' + JSON.stringify(b.getFieldValue('COLOR')) + ')', ORDER_ATOMIC]; };
+    F['lb_color_touching'] = function (b) {
+      return ['__rt.colorTouchingColor(__s, ' + JSON.stringify(b.getFieldValue('COLOR')) + ', ' + JSON.stringify(b.getFieldValue('COLOR2')) + ')', ORDER_ATOMIC];
+    };
+    F['lb_sprite_prop'] = function (b) {
+      return ['__rt.spriteProp(' + JSON.stringify(b.getFieldValue('TARGET')) + ', ' + JSON.stringify(b.getFieldValue('PROP')) + ')', ORDER_ATOMIC];
+    };
     F['lb_mouse_x'] = function () { return ['__rt.mouseX()', ORDER_ATOMIC]; };
     F['lb_mouse_y'] = function () { return ['__rt.mouseY()', ORDER_ATOMIC]; };
+    F['lb_loudness'] = function () { return ['__rt.loudness()', ORDER_ATOMIC]; };
     F['lb_key_pressed'] = function (b) { return ['__rt.keyPressed(' + JSON.stringify(b.getFieldValue('KEY')) + ')', ORDER_ATOMIC]; };
     F['lb_touching'] = function (b) { return ['__rt.touching(__s, ' + JSON.stringify(b.getFieldValue('TARGET')) + ')', ORDER_ATOMIC]; };
     F['lb_distance'] = function (b) { return ['__rt.distanceTo(__s, ' + JSON.stringify(b.getFieldValue('TARGET')) + ')', ORDER_ATOMIC]; };
     F['lb_timer'] = function () { return ['__rt.timer()', ORDER_ATOMIC]; };
     F['lb_reset_timer'] = function () { return 'await __rt.resetTimer();\n'; };
+    F['lb_current'] = function (b) { return ['__rt.currentNow(' + JSON.stringify(b.getFieldValue('PART')) + ')', ORDER_ATOMIC]; };
+    F['lb_when_timer'] = function (b) { return "__rt.on('when:timer:' + (" + v(b, 'SECS') + "), async function(__s) {\n" + st(b, 'DO') + nxt(b) + '});\n'; };
+    F['lb_when_loudness'] = function (b) { return "__rt.on('when:loudness:' + (" + v(b, 'LEVEL') + "), async function(__s) {\n" + st(b, 'DO') + nxt(b) + '});\n'; };
+    F['lb_show_monitor'] = function (b) { return 'await __rt.setMonitor(' + JSON.stringify(b.getFieldValue('VAR')) + ', true);\n'; };
+    F['lb_hide_monitor'] = function (b) { return 'await __rt.setMonitor(' + JSON.stringify(b.getFieldValue('VAR')) + ', false);\n'; };
+
+    // مولدات القوائم — دلالات سكراتش: الفهرس يبدأ من 1، والخارج عن المدى لا يفعل شيئاً
+    function listExpr(b) { return '__rt.listGet(' + JSON.stringify(b.getFieldValue('LIST')) + ')'; }
+    F['lb_list_add'] = function (b, g) {
+      return listExpr(b) + '.push(' + (g.valueToCode(b, 'VALUE', NONE_O) || "''") + ');\n';
+    };
+    F['lb_list_delete'] = function (b, g) {
+      return 'var __L = ' + listExpr(b) + ', __i = Math.round(' + (g.valueToCode(b, 'NUM', NONE_O) || '0') + ');\n' +
+        'if (__i >= 1 && __i <= __L.length) __L.splice(__i - 1, 1);\n';
+    };
+    F['lb_list_delete_all'] = function (b) { return listExpr(b) + '.length = 0;\n'; };
+    F['lb_list_insert'] = function (b, g) {
+      return 'var __L = ' + listExpr(b) + ', __i = Math.round(' + (g.valueToCode(b, 'NUM', NONE_O) || '0') + ');\n' +
+        'if (__i >= 1 && __i <= __L.length + 1) __L.splice(__i - 1, 0, ' + (g.valueToCode(b, 'VALUE', NONE_O) || "''") + ');\n';
+    };
+    F['lb_list_replace'] = function (b, g) {
+      return 'var __L = ' + listExpr(b) + ', __i = Math.round(' + (g.valueToCode(b, 'NUM', NONE_O) || '0') + ');\n' +
+        'if (__i >= 1 && __i <= __L.length) __L[__i - 1] = ' + (g.valueToCode(b, 'VALUE', NONE_O) || "''") + ';\n';
+    };
+    F['lb_list_item'] = function (b, g) {
+      return ['(function () { var __L = ' + listExpr(b) + ', __i = Math.round(' + (g.valueToCode(b, 'NUM', NONE_O) || '0') +
+        '); return (__i >= 1 && __i <= __L.length) ? __L[__i - 1] : ""; })()', 99];
+    };
+    F['lb_list_index'] = function (b, g) {
+      return [listExpr(b) + '.findIndex(function (__x) { return String(__x) === String(' + (g.valueToCode(b, 'VALUE', NONE_O) || "''") + '); }) + 1', 99];
+    };
+    F['lb_list_length'] = function (b) { return [listExpr(b) + '.length', 99]; };
+    F['lb_list_contains'] = function (b, g) {
+      return [listExpr(b) + '.some(function (__x) { return String(__x) === String(' + (g.valueToCode(b, 'VALUE', NONE_O) || "''") + '); })', 99];
+    };
+
+    // لبناتي: إجراءات غير متزامنة — تعريف واستدعاء يقبلان الانتظار والحلقات داخل اللبنة المخصصة
+    function procJsName(defBlock) { return '__proc_' + String(defBlock.id).replace(/[^a-zA-Z0-9]/g, '_'); }
+    function procDefOf(b) {
+      const name = b.getProcedureCall ? b.getProcedureCall() : null;
+      if (!name) return null;
+      const w = b.workspace;
+      let def = (Blockly.Procedures && Blockly.Procedures.getDefinition) ? Blockly.Procedures.getDefinition(name, w) : null;
+      if (!def) {
+        const cand = w.getBlocksByType('procedures_defnoreturn', false).concat(w.getBlocksByType('procedures_defreturn', false));
+        for (let i = 0; i < cand.length; i++) { if (cand[i].getFieldValue('NAME') === name) { def = cand[i]; break; } }
+      }
+      return def;
+    }
+    function procParamNames(def, g) {
+      const models = def.getVarModels ? def.getVarModels() : [];
+      return models.map(function (m) { return g.getVariableName(m.getId()); });
+    }
+    function procCallArgs(b, def, g) {
+      const n = (def.arguments_ || []).length;
+      const out = [];
+      for (let i = 0; i < n; i++) out.push(g.valueToCode(b, 'ARG' + i, NONE_O) || '0');
+      return out;
+    }
+    F['procedures_defnoreturn'] = function (b, g) {
+      const branch = g.statementToCode(b, 'STACK');
+      const params = procParamNames(b, g);
+      return 'async function ' + procJsName(b) + '(__s' + (params.length ? ', ' + params.join(', ') : '') + ') {\n' + branch + '}\n';
+    };
+    F['procedures_defreturn'] = function (b, g) {
+      const branch = g.statementToCode(b, 'STACK');
+      const params = procParamNames(b, g);
+      const ret = g.valueToCode(b, 'RETURN', NONE_O) || '0';
+      return 'async function ' + procJsName(b) + '(__s' + (params.length ? ', ' + params.join(', ') : '') + ') {\n' + branch + 'return ' + ret + ';\n}\n';
+    };
+    F['procedures_callnoreturn'] = function (b, g) {
+      const def = procDefOf(b);
+      if (!def) return '// لبنة غير معرّفة\n';
+      const args = procCallArgs(b, def, g);
+      return 'await ' + procJsName(def) + '(__s' + (args.length ? ', ' + args.join(', ') : '') + ');\n';
+    };
+    F['procedures_callreturn'] = function (b, g) {
+      const def = procDefOf(b);
+      if (!def) return ['0', 99];
+      const args = procCallArgs(b, def, g);
+      return ['await ' + procJsName(def) + '(__s' + (args.length ? ', ' + args.join(', ') : '') + ')', 99];
+    };
 
     // الإجراءات (لبناتي): نجعلها async حتى تعمل اللبنات المتحركة داخلها
     // مولدات التعريف في Blockly تخزن الكود في definitions_ وتعيد null.
@@ -3711,8 +4053,11 @@ return Blockly.Msg;
     function isProcParam(block, varId) {
       let p = block.getParent();
       while (p) {
-        if ((p.type === 'procedures_defnoreturn' || p.type === 'procedures_defreturn') &&
-            p.getVars && p.getVars().indexOf(varId) >= 0) return true;
+        if (p.type === 'procedures_defnoreturn' || p.type === 'procedures_defreturn') {
+          const models = p.getVarModels ? p.getVarModels() : [];
+          if (models.some(function (m) { return m.getId() === varId; })) return true;
+          if (!models.length && p.getVars && p.getVars().indexOf(varId) >= 0) return true;
+        }
         p = p.getParent();
       }
       return false;
@@ -3763,13 +4108,13 @@ return Blockly.Msg;
   const TOOLBOX = {
     kind: 'categoryToolbox',
     contents: [
-      { kind: 'category', name: 'الأحداث', colour: C.events, contents: ['lb_flag', 'lb_key', 'lb_click', 'lb_recv', 'lb_backdrop_event', 'lb_send', 'lb_send_wait'].map(k) },
+      { kind: 'category', name: 'الأحداث', colour: C.events, contents: ['lb_flag', 'lb_key', 'lb_click', 'lb_stage_click', 'lb_recv', 'lb_backdrop_event', 'lb_when_timer', 'lb_when_loudness', 'lb_send', 'lb_send_wait'].map(k) },
       { kind: 'category', name: 'التحكم', colour: C.control, contents: ['lb_wait', 'lb_repeat', 'lb_forever', 'lb_if', 'lb_ifelse', 'lb_repeat_until', 'lb_wait_until', 'lb_clone', 'lb_clone_start', 'lb_delete_clone', 'lb_stop'].map(k) },
-      { kind: 'category', name: 'الحركة', colour: C.motion, contents: ['lb_move', 'lb_turn_r', 'lb_turn_l', 'lb_goto', 'lb_goto_target', 'lb_glide', 'lb_point', 'lb_point_towards', 'lb_change_x', 'lb_set_x', 'lb_change_y', 'lb_set_y', 'lb_bounce', 'lb_rot_style', 'lb_x', 'lb_y', 'lb_dir'].map(k) },
+      { kind: 'category', name: 'الحركة', colour: C.motion, contents: ['lb_move', 'lb_turn_r', 'lb_turn_l', 'lb_goto', 'lb_goto_target', 'lb_glide', 'lb_point', 'lb_point_towards', 'lb_change_x', 'lb_set_x', 'lb_change_y', 'lb_set_y', 'lb_bounce', 'lb_rot_style', 'lb_drag_mode', 'lb_x', 'lb_y', 'lb_dir'].map(k) },
       { kind: 'category', name: 'المظهر', colour: C.looks, contents: ['lb_say', 'lb_say_secs', 'lb_think', 'lb_think_secs', 'lb_show', 'lb_hide', 'lb_change_size', 'lb_set_size', 'lb_effect_change', 'lb_effect_set', 'lb_effect_clear', 'lb_layer', 'lb_set_costume', 'lb_next_costume', 'lb_costume_num', 'lb_set_backdrop', 'lb_next_backdrop', 'lb_backdrop_num', 'lb_size'].map(k) },
       { kind: 'category', name: 'الصوت', colour: C.sound, contents: ['lb_tone', 'lb_drum', 'lb_sound_play', 'lb_sound_play_wait', 'lb_stop_sounds', 'lb_set_volume', 'lb_change_volume', 'lb_volume'].map(k) },
-      { kind: 'category', name: 'القلم', colour: C.pen, contents: ['lb_pen_down', 'lb_pen_up', 'lb_pen_color', 'lb_pen_size', 'lb_stamp', 'lb_clear'].map(k) },
-      { kind: 'category', name: 'الاستشعار', colour: C.sensing, contents: ['lb_ask', 'lb_answer', 'lb_mouse_x', 'lb_mouse_y', 'lb_key_pressed', 'lb_touching', 'lb_distance', 'lb_timer', 'lb_reset_timer', 'lb_pad_show', 'lb_pad_hide'].map(k) },
+      { kind: 'category', name: 'القلم', colour: C.pen, contents: ['lb_pen_down', 'lb_pen_up', 'lb_pen_color', 'lb_pen_hue', 'lb_pen_rgb', 'lb_pen_size', 'lb_stamp', 'lb_clear'].map(k) },
+      { kind: 'category', name: 'الاستشعار', colour: C.sensing, contents: ['lb_ask', 'lb_answer', 'lb_mouse_x', 'lb_mouse_down', 'lb_days2000', 'lb_sprite_prop', 'lb_touching_color', 'lb_color_touching', 'lb_mouse_y', 'lb_loudness', 'lb_key_pressed', 'lb_touching', 'lb_distance', 'lb_timer', 'lb_reset_timer', 'lb_current', 'lb_pad_show', 'lb_pad_hide'].map(k) },
       { kind: 'category', name: 'العمليات', colour: '#22c55e', contents: ['math_number', 'text', 'math_arithmetic', 'math_modulo', 'math_random_int', 'math_round', 'math_single', 'logic_compare', 'logic_operation', 'logic_negate', 'logic_boolean', 'text_join', 'text_length', 'text_charAt', 'text_prompt_ext'].map(k) },
       { kind: 'category', name: 'المتغيرات', colour: '#ef4444', custom: 'VARIABLE' },
       { kind: 'category', name: 'القوائم', colour: '#8b5cf6', custom: 'LIST' },
@@ -3778,7 +4123,7 @@ return Blockly.Msg;
   };
   function k(t) { return { kind: 'block', type: t }; }
 
-  return { defineBlocks: defineBlocks, TOOLBOX: TOOLBOX };
+  return { defineBlocks: defineBlocks, TOOLBOX: TOOLBOX, SEARCH: SEARCH };
 });
 </script>
 <script>/* ===== لبنات — مشاريع الأمثلة — MIT ===== */
@@ -3801,10 +4146,11 @@ return Blockly.Msg;
     if (inputs) b.inputs = inputs;
     return b;
   }
+  function tail(b) { let p = b; while (p.next && p.next.block) p = p.next.block; return p; }
   function seq() {
-    // يربط اللبنات بالتسلسل ويرجع الأولى
+    // يربط اللبنات (أو سلاسل جاهزة) بالتسلسل ويرجع الأولى — يربط من ذيل كل سلسلة
     const blocks = Array.prototype.slice.call(arguments);
-    for (let i = blocks.length - 2; i >= 0; i--) blocks[i].next = { block: blocks[i + 1] };
+    for (let i = blocks.length - 2; i >= 0; i--) tail(blocks[i]).next = { block: blocks[i + 1] };
     return blocks[0];
   }
   function wrapDO(b, inner) { b.inputs = b.inputs || {}; b.inputs.DO = { block: inner }; return b; }
@@ -3891,9 +4237,244 @@ return Blockly.Msg;
   catchGame.ws.blocks.blocks[0].x = 40; catchGame.ws.blocks.blocks[0].y = 40;
   catchGame.ws.blocks.blocks[1].x = 460; catchGame.ws.blocks.blocks[1].y = 40;
 
-  return [square, butterflies, catchGame];
+  // ===== مثال 4: ألعاب نارية (نسخ + قلم حر الألوان + صوت) =====
+  function rnd(a, b) { return { shadow: { type: 'math_random_int', inputs: { FROM: num(a), TO: num(b) } } }; }
+  const fireworks = {
+    title: '🎆 ألعاب نارية',
+    desc: 'النسخ والقلم والصوت: ألعاب نارية بألوان عشوائية (لبنة «درجة اللون» الجديدة)',
+    rt: { backdrop: 'night', sprites: [{ name: 'قذيفة 1', costumes: ['ball'], visible: false }] },
+    ws: ws(
+      wrapDO(blk('lb_flag'),
+        seq(
+          blk('lb_set_backdrop', { BACKDROP: 'night' }),
+          blk('lb_hide'),
+          wrapDO(blk('lb_forever'),
+            seq(
+              blk('lb_set_x', null, { X: rnd(-200, 200) }),
+              blk('lb_set_y', null, { Y: num(-170) }),
+              blk('lb_clone', { TARGET: 'myself' }),
+              blk('lb_wait', null, { SECS: { shadow: { type: 'math_number', fields: { NUM: 0.6 } } } })
+            ))
+        )),
+      wrapDO(blk('lb_clone_start'),
+        seq(
+          blk('lb_pen_hue', null, { H: rnd(0, 360) }),
+          blk('lb_glide', null, { SECS: { shadow: { type: 'math_number', fields: { NUM: 0.7 } } }, X: rnd(-180, 180), Y: rnd(60, 160) }),
+          blk('lb_sound_play', { SND: 'boom' }),
+          blk('lb_pen_size', null, { SIZE: num(3) }),
+          blk('lb_pen_down'),
+          wrapDO(blk('lb_repeat', null, { TIMES: num(12) }),
+            seq(
+              blk('lb_move', null, { STEPS: num(30) }),
+              blk('lb_move', null, { STEPS: num(-30) }),
+              blk('lb_turn_r', null, { DEG: num(30) })
+            )),
+          blk('lb_pen_up'),
+          blk('lb_delete_clone')
+        ))
+    )
+  };
+  fireworks.ws.blocks.blocks[0].x = 40; fireworks.ws.blocks.blocks[0].y = 40;
+  fireworks.ws.blocks.blocks[1].x = 520; fireworks.ws.blocks.blocks[1].y = 40;
+
+  // ===== مثال 5: نزهة ستيك مان (أسهم + تحريك بالأزياء) =====
+  function keyIf(key, inner) {
+    return wrapDO(blk('lb_if', null, { COND: { shadow: { type: 'lb_key_pressed', fields: { KEY: key } } } }), inner);
+  }
+  const stickWalk = {
+    title: '🚶 نزهة ستيك مان',
+    desc: 'حرّك ستيك مان بالأسهم (أو بأزرار اللمس 🎮) وشاهده يمشي — تبديل الأزياء ينعش الحركة',
+    rt: { backdrop: 'grass', sprites: [{ name: 'ستيك مان 1', costumes: ['stickman1', 'stickman2', 'stickman3'] }] },
+    ws: ws(
+      wrapDO(blk('lb_flag'),
+        wrapDO(blk('lb_forever'),
+          seq(
+            keyIf('ArrowRight', seq(
+              blk('lb_point', null, { DEG: num(90) }),
+              blk('lb_move', null, { STEPS: num(8) }),
+              blk('lb_next_costume')
+            )),
+            keyIf('ArrowLeft', seq(
+              blk('lb_point', null, { DEG: num(-90) }),
+              blk('lb_move', null, { STEPS: num(8) }),
+              blk('lb_next_costume')
+            )),
+            blk('lb_wait', null, { SECS: { shadow: { type: 'math_number', fields: { NUM: 0.05 } } } })
+          ))
+      )
+    )
+  };
+  stickWalk.ws.blocks.blocks[0].x = 40; stickWalk.ws.blocks.blocks[0].y = 40;
+
+  // ===== مثال 6: ارسم بالأسهم (قلم + لوحة مفاتيح) =====
+  function arrowMove(key, deg) {
+    return keyIf(key, seq(
+      blk('lb_point', null, { DEG: num(deg) }),
+      blk('lb_move', null, { STEPS: num(12) })
+    ));
+  }
+  const drawKeys = {
+    title: '✏️ ارسم بالأسهم',
+    desc: 'قلمك يتبع الأسهم — ارسم ما تشاء، ومسافة تمسح اللوح. جرّب تغيير «درجة اللون»',
+    rt: { backdrop: 'white', sprites: [{ name: 'روبوت 1', costumes: ['robot'], size: 50 }] },
+    ws: ws(
+      wrapDO(blk('lb_flag'),
+        seq(
+          blk('lb_pen_size', null, { SIZE: num(5) }),
+          blk('lb_pen_hue', null, { H: num(210) }),
+          blk('lb_pen_down'),
+          wrapDO(blk('lb_forever'),
+            seq(
+              arrowMove('ArrowUp', 0),
+              arrowMove('ArrowRight', 90),
+              arrowMove('ArrowDown', 180),
+              arrowMove('ArrowLeft', -90),
+              keyIf('Space', blk('lb_clear')),
+              blk('lb_wait', null, { SECS: { shadow: { type: 'math_number', fields: { NUM: 0.03 } } } })
+            ))
+        ))
+    )
+  };
+  drawKeys.ws.blocks.blocks[0].x = 40; drawKeys.ws.blocks.blocks[0].y = 40;
+
+  // ===== مثال 7: اقفز! (جاذبية بمتغير — فيزياء مبسطة) =====
+  const VID = 'vjump';
+  // Blockly 11 يتوقع حقول المتغيرات في JSON ككائن {id} لا نصاً — وإلا ينشئ متغيرات i/j/k منفصلة لكل لبنة
+  function vget() { return { shadow: { type: 'variables_get', fields: { VAR: { id: VID } } } }; }
+  function vset(val) { return blk('variables_set', { VAR: { id: VID } }, { VALUE: val }); }
+  function vchange(delta) { return blk('math_change', { VAR: { id: VID } }, { DELTA: delta }); }
+  function cmpY(op, n) { return { shadow: { type: 'logic_compare', fields: { OP: op }, inputs: { A: { shadow: { type: 'lb_y' } }, B: num(n) } } }; }
+  const jump = {
+    title: '🦘 اقفز!',
+    desc: 'مسافة للقفز — متغير «السرعة» يصنع جاذبية حقيقية. افتح عداده من 📟 وشاهده يتغير',
+    rt: { backdrop: 'sky', vars: { vjump: 0 }, sprites: [{ name: 'ستيك مان 1', costumes: ['stickman1', 'stickman2', 'stickman3'], y: -120 }] },
+    ws: ws(
+      wrapDO(blk('lb_flag'),
+        seq(
+          vset(num(0)),
+          blk('lb_set_y', null, { Y: num(-120) }),
+          wrapDO(blk('lb_forever'),
+            seq(
+              blk('lb_change_y', null, { DY: vget() }),
+              vchange(num(-1)),
+              wrapDO(blk('lb_if', null, { COND: cmpY('LT', -120) }),
+                seq(
+                  blk('lb_set_y', null, { Y: num(-120) }),
+                  vset(num(0))
+                )),
+              wrapDO(blk('lb_if', null, { COND: { shadow: { type: 'lb_key_pressed', fields: { KEY: 'Space' } } } }),
+                wrapDO(blk('lb_if', null, { COND: cmpY('EQ', -120) }),
+                  seq(
+                    vset(num(14)),
+                    blk('lb_sound_play', { SND: 'jump' })
+                  ))),
+              blk('lb_wait', null, { SECS: { shadow: { type: 'math_number', fields: { NUM: 0.02 } } } })
+            ))
+        ))
+    )
+  };
+  jump.ws.variables = [{ name: 'السرعة', id: VID }];
+  jump.ws.blocks.blocks[0].x = 40; jump.ws.blocks.blocks[0].y = 40;
+
+  // ===== مثال 8: متاهة الألوان (استشعار الألوان) =====
+  function penWall(x, y, deg, steps) {
+    return seq(
+      blk('lb_goto', null, { X: num(x), Y: num(y) }),
+      blk('lb_pen_down'),
+      blk('lb_point', null, { DEG: num(deg) }),
+      blk('lb_move', null, { STEPS: num(steps) }),
+      blk('lb_pen_up')
+    );
+  }
+  function mazeMove(key, deg) {
+    return keyIf(key, seq(
+      blk('lb_point', null, { DEG: num(deg) }),
+      blk('lb_move', null, { STEPS: num(6) })
+    ));
+  }
+  const maze = {
+    title: '🎨 متاهة الألوان',
+    desc: 'ارسم المتاهة بالقلم ثم قُد الكرة بالأسهم: الجدران السوداء تعيدك للبداية والدائرة الخضراء تفوز — يعلّم استشعار الألوان',
+    rt: { backdrop: 'white', sprites: [{ name: 'كرة 1', costumes: ['ball'], size: 35, x: -190, y: 120 }] },
+    ws: ws(
+      wrapDO(blk('lb_flag'),
+        seq(
+          blk('lb_clear'),
+          blk('lb_pen_color', { COLOR: '#000000' }),
+          blk('lb_pen_size', null, { SIZE: num(14) }),
+          penWall(-220, -150, 90, 440),
+          penWall(220, -150, 0, 300),
+          penWall(220, 150, -90, 440),
+          penWall(-220, 150, 180, 300),
+          penWall(-80, -150, 0, 190),
+          penWall(80, 150, 180, 190),
+          blk('lb_pen_color', { COLOR: '#22c55e' }),
+          blk('lb_pen_size', null, { SIZE: num(45) }),
+          blk('lb_goto', null, { X: num(170), Y: num(100) }),
+          blk('lb_pen_down'),
+          blk('lb_change_x', null, { DX: num(1) }),
+          blk('lb_change_x', null, { DX: num(-1) }),
+          blk('lb_pen_up'),
+          blk('lb_goto', null, { X: num(-190), Y: num(120) }),
+          wrapDO(blk('lb_forever'),
+          seq(
+            mazeMove('ArrowRight', 90),
+            mazeMove('ArrowLeft', -90),
+            mazeMove('ArrowUp', 0),
+            mazeMove('ArrowDown', 180),
+            wrapDO(blk('lb_if', null, { COND: { shadow: { type: 'lb_touching_color', fields: { COLOR: '#000000' } } } }),
+              blk('lb_goto', null, { X: num(-190), Y: num(120) })),
+            wrapDO(blk('lb_if', null, { COND: { shadow: { type: 'lb_touching_color', fields: { COLOR: '#22c55e' } } } }),
+              seq(
+                blk('lb_say_secs', null, { TEXT: txt('فزت! 🎉'), SECS: num(2) }),
+                blk('lb_stop', { WHAT: 'this' })
+              )),
+            blk('lb_wait', null, { SECS: { shadow: { type: 'math_number', fields: { NUM: 0.03 } } } })
+          ))
+        ))
+    )
+  };
+  maze.ws.blocks.blocks[0].x = 40; maze.ws.blocks.blocks[0].y = 40;
+
+  // ===== مثال 9: اصرخ لتقفز (مستشعر شدة الصوت) =====
+  const shout = {
+    title: '🎙️ اصرخ لتقفز!',
+    desc: 'مستشعر شدة الصوت: اصرخ في الميكروفون ليقفز ستيك مان — نفس جاذبية مثال «اقفز!» لكن القفز بصوتك',
+    rt: { backdrop: 'sky', vars: { vjump: 0 }, sprites: [{ name: 'ستيك مان 1', costumes: ['stickman1', 'stickman2', 'stickman3'], y: -120 }] },
+    ws: ws(
+      wrapDO(blk('lb_flag'),
+        seq(
+          vset(num(0)),
+          blk('lb_set_y', null, { Y: num(-120) }),
+          blk('lb_say_secs', null, { TEXT: txt('اصرخ لأقفز! 🎙️'), SECS: num(2) }),
+          wrapDO(blk('lb_forever'),
+            seq(
+              blk('lb_change_y', null, { DY: vget() }),
+              vchange(num(-1)),
+              wrapDO(blk('lb_if', null, { COND: cmpY('LT', -120) }),
+                seq(
+                  blk('lb_set_y', null, { Y: num(-120) }),
+                  vset(num(0))
+                )),
+              blk('lb_wait', null, { SECS: { shadow: { type: 'math_number', fields: { NUM: 0.02 } } } })
+            ))
+        )),
+      wrapDO(blk('lb_when_loudness', null, { LEVEL: num(30) }),
+        wrapDO(blk('lb_if', null, { COND: cmpY('LT', -118) }),
+          seq(
+            vset(num(14)),
+            blk('lb_sound_play', { SND: 'jump' })
+          )))
+    )
+  };
+  shout.ws.variables = [{ name: 'السرعة', id: VID }];
+  shout.ws.blocks.blocks[0].x = 40; shout.ws.blocks.blocks[0].y = 40;
+  shout.ws.blocks.blocks[1].x = 40; shout.ws.blocks.blocks[1].y = 430;
+
+  return [square, butterflies, catchGame, fireworks, stickWalk, drawKeys, jump, maze, shout];
 });
 </script>
+<script>window.__EMBEDDED_PROJECT__ = null;</script>
 <script>/* ===== لبنات — واجهة التطبيق — MIT ===== */
 /*
  * لبنات (Labbanat) — واجهة التطبيق (المسرح، الرسم، الأزرار)
@@ -4036,7 +4617,7 @@ return Blockly.Msg;
     });
   }
 
-  const input = { mouseX: 0, mouseY: 0, keys: new Set() };
+  const input = { mouseX: 0, mouseY: 0, keys: new Set(), mouseDown: false };
   const rt = new RT.Runtime({ audio: audio, asker: asker, input: input, onchange: draw });
   window.__rt = rt; // for debugging
   // ===== رسم الأزياء (رسوم vector خاصة بنا، لا صور من سكراتش) =====
@@ -4131,8 +4712,35 @@ return Blockly.Msg;
       c.moveTo(s, 0); c.lineTo(s * 0.15, -s * 0.55); c.lineTo(s * 0.15, -s * 0.22);
       c.lineTo(-s, -s * 0.22); c.lineTo(-s, s * 0.22); c.lineTo(s * 0.15, s * 0.22);
       c.lineTo(s * 0.15, s * 0.55); c.closePath(); c.fill(); c.stroke();
-    }
+    },
+    // ستيك مان: 3 أوضاع (وقوف، مشي ١، مشي ٢) — «الزي التالي» تحرّكه
+    stickman1: function (c, s) { stickmanDraw(c, s, 0); },
+    stickman2: function (c, s) { stickmanDraw(c, s, 1); },
+    stickman3: function (c, s) { stickmanDraw(c, s, 2); }
   };
+  function stickmanDraw(c, s, pose) {
+    c.strokeStyle = '#0f172a'; c.lineWidth = s * 0.07; c.lineCap = 'round'; c.lineJoin = 'round';
+    // الرأس (وجه باتجاه اليمين)
+    c.fillStyle = '#fde68a';
+    c.beginPath(); c.arc(0, -s * 0.34, s * 0.16, 0, 7); c.fill(); c.stroke();
+    c.fillStyle = '#0f172a';
+    c.beginPath(); c.arc(s * 0.06, -s * 0.37, s * 0.022, 0, 7); c.fill();
+    c.beginPath(); c.arc(s * 0.1, -s * 0.29, s * 0.03, 0.3, 2.5); c.stroke();
+    // الجذع
+    c.beginPath(); c.moveTo(0, -s * 0.18); c.lineTo(0, s * 0.14); c.stroke();
+    // الذراعان
+    const arms = [[-0.24, 0.06, 0.24, 0.06], [-0.28, 0.16, 0.24, -0.08], [-0.24, -0.08, 0.28, 0.16]][pose];
+    c.beginPath();
+    c.moveTo(0, -s * 0.1); c.lineTo(arms[0] * s, arms[1] * s);
+    c.moveTo(0, -s * 0.1); c.lineTo(arms[2] * s, arms[3] * s);
+    c.stroke();
+    // الساقان
+    const legs = [[-0.14, 0.45, 0.14, 0.45], [-0.28, 0.42, 0.2, 0.28], [-0.2, 0.28, 0.28, 0.42]][pose];
+    c.beginPath();
+    c.moveTo(0, s * 0.14); c.lineTo(legs[0] * s, legs[1] * s);
+    c.moveTo(0, s * 0.14); c.lineTo(legs[2] * s, legs[3] * s);
+    c.stroke();
+  }
   function rr(c, x, y, w, h, r) {
     c.beginPath();
     c.moveTo(x + r, y);
@@ -4184,9 +4792,19 @@ return Blockly.Msg;
     else if (rotStyle === 'leftright' && (dirDeg > 90 || dirDeg < -90)) c.scale(-1, 1);
     c.rotate(ang);
     if (costume.indexOf('img:') === 0) {
-      if (images[costume] && images[costume].complete) {
+      if (images[costume] && images[costume].complete && images[costume].naturalWidth) {
         const im = images[costume], k = (s * 2) / Math.max(im.width, im.height);
         c.drawImage(im, -im.width * k / 2, -im.height * k / 2, im.width * k, im.height * k);
+      } else {
+        // صورة تالفة أو لم تُحمّل بعد: عنصر نائب مرئي حتى لا يختفي الكائن من المسرح
+        c.fillStyle = '#cbd5e1';
+        c.fillRect(-s, -s, s * 2, s * 2);
+        c.strokeStyle = '#94a3b8';
+        c.strokeRect(-s, -s, s * 2, s * 2);
+        c.fillStyle = '#64748b';
+        c.font = 'bold ' + Math.round(s * 1.2) + 'px sans-serif';
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText('؟', 0, 0);
       }
     } else {
       const bmp = costumeBitmap(costume, s);
@@ -4211,15 +4829,18 @@ return Blockly.Msg;
   function sx(x) { return W / 2 + x; }
   function sy(y) { return H / 2 - y; }
 
-  function draw() {
+  function paintBackdrop(c2d) {
     if (rt.backdrop.indexOf('img:') === 0 && images[rt.backdrop] && images[rt.backdrop].complete) {
       const im = images[rt.backdrop];
       const k = Math.max(W / im.width, H / im.height);
-      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
-      ctx.drawImage(im, (W - im.width * k) / 2, (H - im.height * k) / 2, im.width * k, im.height * k);
+      c2d.fillStyle = '#fff'; c2d.fillRect(0, 0, W, H);
+      c2d.drawImage(im, (W - im.width * k) / 2, (H - im.height * k) / 2, im.width * k, im.height * k);
     } else {
-      (BACKDROP_PAINTERS[rt.backdrop] || BACKDROP_PAINTERS.white)(ctx);
+      (BACKDROP_PAINTERS[rt.backdrop] || BACKDROP_PAINTERS.white)(c2d);
     }
+  }
+  function draw() {
+    paintBackdrop(ctx);
     const penKey = rt.penStrokes.reduce(function (n2, s2) { return n2 + s2.points.length; }, 0) + '/' + rt.penStrokes.length + '/' + rt.stamps.length;
     if (penKey !== lastPenKey || penDirty) {
       pctx.clearRect(0, 0, W, H);
@@ -4252,7 +4873,66 @@ return Blockly.Msg;
         ctx.fillText(text, Math.min(bx, W - tw - 4) + tw - 10, Math.max(4, by) + 22);
       }
     });
+    if (showGrid) {
+      ctx.save();
+      ctx.textAlign = 'left'; ctx.direction = 'ltr';
+      ctx.font = '10px Tahoma, Arial'; ctx.fillStyle = 'rgba(15,23,42,.55)';
+      ctx.strokeStyle = 'rgba(100,116,139,.35)'; ctx.lineWidth = 1;
+      for (let gx = -200; gx <= 200; gx += 50) {
+        ctx.beginPath(); ctx.moveTo(sx(gx), 0); ctx.lineTo(sx(gx), H); ctx.stroke();
+        if (gx !== 0) ctx.fillText(String(gx), sx(gx) + 2, H / 2 - 5);
+      }
+      for (let gy = -150; gy <= 150; gy += 50) {
+        ctx.beginPath(); ctx.moveTo(0, sy(gy)); ctx.lineTo(W, sy(gy)); ctx.stroke();
+        if (gy !== 0) ctx.fillText(String(gy), W / 2 + 5, sy(gy) - 3);
+      }
+      ctx.strokeStyle = 'rgba(30,41,59,.75)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(sx(0), 0); ctx.lineTo(sx(0), H); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, sy(0)); ctx.lineTo(W, sy(0)); ctx.stroke();
+      ctx.fillStyle = 'rgba(30,41,59,.8)';
+      ctx.fillText('0', W / 2 + 3, H / 2 - 4);
+      ctx.restore();
+    }
   }
+  let showGrid = false;
+
+  // ===== استشعار الألوان: هل يلامس الكائن لوناً / هل لون منه يلامس لوناً =====
+  const worldCv = document.createElement('canvas'); worldCv.width = W; worldCv.height = H;
+  const worldCtx = worldCv.getContext('2d', { willReadFrequently: true });
+  const sprCv = document.createElement('canvas'); sprCv.width = W; sprCv.height = H;
+  const sprCtx = sprCv.getContext('2d', { willReadFrequently: true });
+  function hexRgb(h) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(h).trim());
+    return m ? [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)] : null;
+  }
+  function nearC(d, i, rgb, tol) {
+    return Math.abs(d[i] - rgb[0]) <= tol && Math.abs(d[i + 1] - rgb[1]) <= tol && Math.abs(d[i + 2] - rgb[2]) <= tol;
+  }
+  rt.colorProbe = function (s, hex1, hex2) {
+    if (!s || !s.visible) return false;
+    const c1 = hexRgb(hex1); if (!c1) return false;
+    const c2 = hex2 ? hexRgb(hex2) : null; if (hex2 && !c2) return false;
+    paintBackdrop(worldCtx);
+    worldCtx.drawImage(penCanvas, 0, 0);
+    sprCtx.clearRect(0, 0, W, H);
+    drawCostume(sprCtx, s.costume, sx(s.x), sy(s.y), s.dir, s.size, s.rotationStyle, s.effects);
+    const r = Math.ceil(s.radius()) + 4;
+    const bx = Math.max(0, Math.round(sx(s.x) - r)), by = Math.max(0, Math.round(sy(s.y) - r));
+    const bw = Math.min(W - bx, r * 2), bh = Math.min(H - by, r * 2);
+    if (bw <= 0 || bh <= 0) return false;
+    const wd = worldCtx.getImageData(bx, by, bw, bh).data;
+    const sd = sprCtx.getImageData(bx, by, bw, bh).data;
+    const TOL = 45;
+    for (let i = 0; i < sd.length; i += 4) {
+      if (sd[i + 3] < 128) continue;
+      if (!c2) {
+        if (nearC(wd, i, c1, TOL)) return true;
+      } else if (nearC(sd, i, c1, TOL) && nearC(wd, i, c2, TOL)) {
+        return true;
+      }
+    }
+    return false;
+  };
 
   // ===== مدخلات المسرح (فأرة ولمس) =====
   canvas.addEventListener('pointermove', function (e) {
@@ -4268,15 +4948,20 @@ return Blockly.Msg;
   });
   let dragSprite = null, dragMoved = false;
   canvas.addEventListener('pointerdown', function (e) {
+    input.mouseDown = true;
     const r = canvas.getBoundingClientRect();
     const mx = (e.clientX - r.left) * (W / r.width) - W / 2;
     const my = H / 2 - (e.clientY - r.top) * (H / r.height);
     for (let i = rt.sprites.length - 1; i >= 0; i--) {
       const s = rt.sprites[i];
-      if (s.visible && Math.hypot(mx - s.x, my - s.y) <= s.radius() + 6) { dragSprite = s; dragMoved = false; break; }
+      if (s.visible && s.draggable !== false && Math.hypot(mx - s.x, my - s.y) <= s.radius() + 6) { dragSprite = s; dragMoved = false; break; }
     }
   });
-  window.addEventListener('pointerup', function () { setTimeout(function () { dragSprite = null; }, 0); });
+  window.addEventListener('pointerup', function () {
+    input.mouseDown = false;
+    if (dragSprite && dragMoved) autosave(); // احفظ موضع الكائن بعد السحب
+    setTimeout(function () { dragSprite = null; }, 0);
+  });
   canvas.addEventListener('click', function (e) {
     if (dragMoved) { dragMoved = false; return; }
     const r = canvas.getBoundingClientRect();
@@ -4286,8 +4971,19 @@ return Blockly.Msg;
       const s = rt.sprites[i];
       if (s.visible && Math.hypot(mx - s.x, my - s.y) <= s.radius() + 6) { rt.clickSprite(s.id); return; }
     }
+    rt.sprites.forEach(function (s) { rt.emit('stageclick', s); });
   });
+  // تجاهل المفاتيح داخل حقول الإدخال (مربع الإجابة، تعديل العدادات، البحث...) — لا تُرسل للبرنامج
+  function typingTarget(t) {
+    return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+  }
   window.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey) {
+      if (e.key === 's') { e.preventDefault(); document.getElementById('save').click(); }
+      else if (e.key === 'o') { e.preventDefault(); document.getElementById('open').click(); }
+      return;
+    }
+    if (typingTarget(e.target)) return;
     input.keys.add(e.key === ' ' ? 'Space' : e.key);
     rt.emitKey(e.key === ' ' ? 'Space' : e.key);
   });
@@ -4341,7 +5037,206 @@ return Blockly.Msg;
     media: SPRITES_PNG + '#', // حيلة: الرمز # يجعل اللاحق fragment فيُقرأ base64 ويتجاهل اسم الملف
   });
 
+  // فئة المتغيرات: أضف لبنتَي إظهار/إخفاء العداد بعد لبنات Blockly الجاهزة
+  (function () {
+    const orig = Blockly.Variables && Blockly.Variables.flyoutCategory;
+    if (!orig) return;
+    ws.registerToolboxCategoryCallback('VARIABLE', function (w) {
+      const list = orig(w).slice();
+      if (w.getAllVariables().length) {
+        ['lb_show_monitor', 'lb_hide_monitor'].forEach(function (type) {
+          if (typeof document !== 'undefined') {
+            const el = document.createElement('block');
+            el.setAttribute('type', type);
+            list.push(el);
+          } else {
+            list.push({ kind: 'block', type: type });
+          }
+        });
+      }
+      return list;
+    });
+  })();
+
+  // فئة «القوائم»: زر إنشاء قائمة + لبنات القوائم عند وجود قائمة واحدة على الأقل
+  ws.registerToolboxCategoryCallback('LIST', function (w) {
+    const items = [];
+    if (typeof document !== 'undefined') {
+      const btn = document.createElement('button');
+      btn.setAttribute('text', '➕ أنشئ قائمة');
+      btn.setAttribute('callbackkey', 'LB_CREATE_LIST');
+      items.push(btn);
+      const hasList = w.getAllVariables().some(function (v) { return v.type === 'list'; });
+      if (hasList) {
+        ['lb_list_add', 'lb_list_delete', 'lb_list_delete_all', 'lb_list_insert', 'lb_list_replace',
+          'lb_list_item', 'lb_list_index', 'lb_list_length', 'lb_list_contains'].forEach(function (type) {
+          const el = document.createElement('block');
+          el.setAttribute('type', type);
+          items.push(el);
+        });
+      }
+    } else {
+      items.push({ kind: 'button', text: '➕ أنشئ قائمة', callbackkey: 'LB_CREATE_LIST' });
+    }
+    return items;
+  });
+  ws.registerButtonCallback('LB_CREATE_LIST', function () {
+    const name = window.prompt('اسم القائمة الجديدة:', 'قائمتي');
+    if (!name || !name.trim()) return;
+    const nm = name.trim();
+    if (ws.getVariable(nm, 'list')) { setStatus('القائمة «' + nm + '» موجودة أصلاً', false); return; }
+    const v = ws.createVariable(nm, 'list');
+    if (!v) return;
+    rt.listGet(v.getId());
+    rt.monitors[v.getId()] = true; // تظهر على المسرح مثل سكراتش
+    renderMonitors(); renderMonPanel(); autosave();
+    setStatus('أُنشئت القائمة «' + nm + '»');
+  });
+
   window.__ws = ws; // for debugging
+
+  // ===== بحث اللبنات =====
+  const searchbox = document.getElementById('searchbox');
+  const searchres = document.getElementById('searchres');
+  function closeSearch() { searchres.style.display = 'none'; }
+  searchbox.addEventListener('input', function () {
+    const q = searchbox.value.trim();
+    if (!q) { closeSearch(); return; }
+    const hits = LabbanatBlocks.SEARCH.filter(function (b) { return b.text.indexOf(q) >= 0; }).slice(0, 8);
+    searchres.innerHTML = '';
+    if (!hits.length) {
+      const d = document.createElement('div');
+      d.className = 'sr'; d.textContent = 'لا نتائج';
+      searchres.appendChild(d);
+    }
+    hits.forEach(function (h) {
+      const d = document.createElement('div');
+      d.className = 'sr';
+      const dot = document.createElement('span');
+      dot.className = 'dot'; dot.style.background = h.colour || '#94a3b8';
+      const tx = document.createElement('span');
+      tx.textContent = h.text;
+      d.appendChild(dot); d.appendChild(tx);
+      d.addEventListener('click', function () {
+        try {
+          const b = ws.newBlock(h.type);
+          b.initSvg(); b.render();
+          const m = ws.getMetricsManager().getViewMetrics();
+          b.moveBy(m.left + m.width / 2 - 60, m.top + 60);
+          b.bumpNeighbours();
+          setStatus('أُضيفت لبنة: ' + h.text);
+        } catch (e) { setStatus('تعذرت إضافة اللبنة', false); }
+        searchbox.value = ''; closeSearch();
+      });
+      searchres.appendChild(d);
+    });
+    searchres.style.display = 'block';
+  });
+  // ===== مدير المشاريع المحفوظة (تخزين محلي على الجهاز) =====
+  const PROJ_KEY = 'labbanat.projects';
+  function readProjects() {
+    try { return JSON.parse(localStorage.getItem(PROJ_KEY) || '{}'); } catch (e) { return {}; }
+  }
+  function writeProjects(p) {
+    try { localStorage.setItem(PROJ_KEY, JSON.stringify(p)); return true; }
+    catch (e) { setStatus('تنبيه: مساحة التخزين المحلية ممتلئة', false); return false; }
+  }
+  function refreshProjList() {
+    const box = document.getElementById('projlist');
+    box.innerHTML = '';
+    const p = readProjects();
+    const names = Object.keys(p).sort(function (a, b) { return (p[b].savedAt || 0) - (p[a].savedAt || 0); });
+    if (!names.length) {
+      box.innerHTML = '<div class="mrow"><span>لا مشاريع محفوظة بعد — اكتب اسماً واضغط «احفظ».</span></div>';
+      return;
+    }
+    names.forEach(function (n) {
+      const row = document.createElement('div');
+      row.className = 'mrow';
+      const lbl = document.createElement('span');
+      const d = p[n].savedAt ? new Date(p[n].savedAt) : null;
+      lbl.textContent = '📁 ' + n + (d ? ' — ' + d.toLocaleDateString('ar') + ' ' + d.toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' }) : '');
+      const openB = document.createElement('button');
+      openB.textContent = 'فتح';
+      openB.addEventListener('click', function () {
+        try {
+          loadProject(JSON.parse(JSON.stringify(p[n].data)));
+          document.getElementById('projname').value = n;
+          setStatus('فُتح «' + n + '»');
+        } catch (e) { setStatus('تعذر فتح المشروع المحفوظ', false); }
+      });
+      const del = document.createElement('button');
+      del.textContent = '🗑 حذف';
+      del.addEventListener('click', function () {
+        if (!confirm('احذف مشروع «' + n + '»؟')) return;
+        const pp = readProjects();
+        delete pp[n];
+        writeProjects(pp);
+        refreshProjList();
+      });
+      row.appendChild(lbl); row.appendChild(openB); row.appendChild(del);
+      box.appendChild(row);
+    });
+  }
+  document.getElementById('projsave').addEventListener('click', function () {
+    const name = document.getElementById('projname').value.trim();
+    if (!name) { setStatus('اكتب اسم المشروع أولاً', false); return; }
+    const p = readProjects();
+    if (p[name] && !confirm('مشروع بهذا الاسم موجود — استبداله؟')) return;
+    p[name] = {
+      savedAt: Date.now(),
+      data: { app: 'labbanat', version: 1, ws: Blockly.serialization.workspaces.save(ws), rt: rt.serialize() }
+    };
+    if (writeProjects(p)) { setStatus('حُفظ «' + name + '»'); refreshProjList(); }
+  });
+  // 🌐 انشر كلعبة ويب: صفحة HTML مستقلة تلعب المشروع دون المحرر (فكرة عصرية تتجاوز سكراتش)
+  document.getElementById('projweb').addEventListener('click', function () {
+    const proj = { app: 'labbanat', version: 1, ws: Blockly.serialization.workspaces.save(ws), rt: rt.serialize() };
+    const json = JSON.stringify(proj).replace(/<\//g, '<\\/');
+    let html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    // أزل محتوى حاوية Blockly الحيّ (تُعاد حقنه عند التحميل) حتى لا تتضاعف اللبنات
+    html = html.replace(/<div id="blocklyDiv"[^>]*>[\s\S]*?<\/main>/, '<div id="blocklyDiv"></div></main>');
+    html = html.replace('window.__EMBEDDED_PROJECT__ = null;', 'window.__EMBEDDED_PROJECT__ = ' + json + ';');
+    const blob = new Blob([html], { type: 'text/html' });
+    const an = document.createElement('a');
+    an.href = URL.createObjectURL(blob);
+    an.download = 'لعبتي-لبنات.html';
+    an.click();
+    setStatus('صُدّرت لعبتك كصفحة ويب 🌐 — افتحها في أي متصفح');
+  });
+  document.getElementById('projbtn').addEventListener('click', function () {
+    refreshProjList();
+    const panel = document.getElementById('projpanel');
+    panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+  });
+
+  // ===== مبدّل الخلفيات اليدوي =====
+  const bdswitch = document.getElementById('bdswitch');
+  document.getElementById('bdsbtn').addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (bdswitch.style.display === 'grid') { bdswitch.style.display = 'none'; return; }
+    bdswitch.innerHTML = '';
+    const names = { sky: 'سماء', night: 'ليل', grid: 'شبكة', sand: 'رمال', grass: 'عشب', white: 'أبيض' };
+    rt.backdrops.forEach(function (b) {
+      const d = document.createElement('div');
+      d.className = 'bd' + (b === rt.backdrop ? ' sel' : '');
+      d.textContent = names[b] || String(b).replace(/^img:/, '🖼️ ');
+      d.addEventListener('click', function () {
+        rt.backdrop = b;
+        rt.changed(); draw(); autosave();
+        bdswitch.style.display = 'none';
+      });
+      bdswitch.appendChild(d);
+    });
+    bdswitch.style.display = 'grid';
+  });
+  document.addEventListener('click', function (e) {
+    if (!bdswitch.contains(e.target) && e.target.id !== 'bdsbtn') bdswitch.style.display = 'none';
+  });
+
+  document.addEventListener('click', function (e) {
+    if (e.target !== searchbox && !searchres.contains(e.target)) closeSearch();
+  });
 
 
   // ===== تشغيل =====
@@ -4352,7 +5247,7 @@ return Blockly.Msg;
     statusEl.textContent = t;
     statusEl.style.color = ok === false ? '#dc2626' : '#475569';
   }
-  const HATS = ['lb_flag', 'lb_key', 'lb_click', 'lb_recv', 'lb_backdrop_event', 'lb_clone_start'];
+  const HATS = ['lb_flag', 'lb_key', 'lb_click', 'lb_stage_click', 'lb_recv', 'lb_backdrop_event', 'lb_clone_start', 'lb_when_timer', 'lb_when_loudness'];
   function currentCode() {
     jg.init(ws);
     let code = '';
@@ -4372,6 +5267,7 @@ return Blockly.Msg;
     penDirty = true;
     const code = currentCode();
     document.getElementById('codetxt').textContent = code;
+    document.getElementById('loudmeter').style.display = code.indexOf('loudness') >= 0 ? 'flex' : 'none';
     try {
       const fn = new AsyncFn('__rt', code + '\nreturn __rt;');
       const r = await fn(rt);
@@ -4402,8 +5298,9 @@ return Blockly.Msg;
   });
 
   // ===== الكائنات =====
-  const COSTUME_NAMES = { robot: 'روبوت', rocket: 'صاروخ', star: 'نجمة', butterfly: 'فراشة', ball: 'كرة', car: 'سيارة', fish: 'سمكة', arrow: 'سهم' };
+  const COSTUME_NAMES = { robot: 'روبوت', rocket: 'صاروخ', star: 'نجمة', butterfly: 'فراشة', ball: 'كرة', car: 'سيارة', fish: 'سمكة', arrow: 'سهم', stickman: 'ستيك مان', stickman1: 'ستيك مان', stickman2: 'ستيك مان (مشي ١)', stickman3: 'ستيك مان (مشي ٢)' };
   function refreshSprites() {
+    if (!selectedSprite() && rt.sprites[0]) selectedId = rt.sprites[0].id;
     const bar = document.getElementById('sprites');
     bar.querySelectorAll('.spr').forEach(function (n) { n.remove(); });
     rt.sprites.forEach(function (s) {
@@ -4421,7 +5318,7 @@ return Blockly.Msg;
       del.className = 'del'; del.textContent = '×'; del.title = 'حذف الكائن';
       del.addEventListener('click', function () {
         if (rt.sprites.length <= 1) { setStatus('لا يمكن حذف آخر كائن', false); return; }
-        rt.removeSprite(s.id); refreshSprites(); draw();
+        rt.removeSprite(s.id); refreshSprites(); draw(); autosave();
       });
       d.appendChild(cv); d.appendChild(lbl); d.appendChild(del);
       d.addEventListener('click', function () {
@@ -4437,15 +5334,15 @@ return Blockly.Msg;
   document.getElementById('addspr').addEventListener('click', function () {
     const menu = document.getElementById('costumes');
     menu.innerHTML = '';
-    Object.keys(COSTUME_NAMES).forEach(function (id) {
+    ['robot', 'rocket', 'star', 'butterfly', 'ball', 'car', 'fish', 'arrow', 'stickman'].forEach(function (id) {
       const b = document.createElement('button');
       const cv = document.createElement('canvas'); cv.width = 52; cv.height = 52;
-      drawCostume(cv.getContext('2d'), id, 26, 26, 90, 100, 'none');
+      drawCostume(cv.getContext('2d'), id === 'stickman' ? 'stickman2' : id, 26, 26, 90, 100, 'none');
       const sp = document.createElement('span'); sp.textContent = COSTUME_NAMES[id];
       b.appendChild(cv); b.appendChild(sp);
       b.addEventListener('click', function () {
-        rt.addSprite({ costumes: [id], name: COSTUME_NAMES[id] + ' ' + (rt.sprites.length + 1) });
-        menu.style.display = 'none'; refreshSprites(); draw();
+        rt.addSprite({ costumes: id === 'stickman' ? ['stickman1', 'stickman2', 'stickman3'] : [id], name: COSTUME_NAMES[id] + ' ' + (rt.sprites.length + 1) });
+        menu.style.display = 'none'; refreshSprites(); draw(); autosave();
       });
       menu.appendChild(b);
     });
@@ -4467,7 +5364,7 @@ return Blockly.Msg;
         rt.imageData[key] = rd.result; // تُحفظ الصورة مع المشروع
         rt.addSprite({ costumes: [key], name: f.name.replace(/\.\w+$/, '') });
         document.getElementById('costumes').style.display = 'none';
-        refreshSprites(); draw();
+        refreshSprites(); draw(); autosave();
       };
       im.src = rd.result;
     };
@@ -4597,7 +5494,7 @@ return Blockly.Msg;
       const s = selectedSprite();
       if (!s) return;
       fn(s, e.target);
-      draw(); refreshSprites();
+      rt.changed(); draw(); refreshSprites(); autosave();
     });
   }
   bindProp('pname', function (s, el) { s.name = el.value || s.name; });
@@ -4606,11 +5503,21 @@ return Blockly.Msg;
   bindProp('pdir', function (s, el) { s.dir = RT.normDir(parseFloat(el.value) || 0); });
   bindProp('psize', function (s, el) { s.size = Math.max(5, parseFloat(el.value) || 100); });
   bindProp('pvis', function (s, el) { s.visible = el.checked; });
+  // أزرار نمط الدوران (مثل سكراتش)
+  [['prot-all', 'all'], ['prot-lr', 'leftright'], ['prot-none', 'none']].forEach(function (pair) {
+    document.getElementById(pair[0]).addEventListener('click', function () {
+      const s = selectedSprite();
+      if (!s) return;
+      s.rotationStyle = pair[1];
+      rt.changed(); draw(); autosave();
+      setStatus('نمط الدوران: ' + { all: 'حر', leftright: 'يمين/يسار', none: 'بلا دوران' }[pair[1]]);
+    });
+  });
   document.getElementById('pcost').addEventListener('change', function (e) {
     const s = selectedSprite();
     if (!s) return;
     s.costumeIndex = parseInt(e.target.value, 10) || 0;
-    draw(); refreshSprites(); showProps();
+    rt.changed(); draw(); refreshSprites(); showProps(); autosave();
   });
   document.getElementById('pedit').addEventListener('click', function () {
     const s = selectedSprite();
@@ -4623,7 +5530,101 @@ return Blockly.Msg;
     const c = rt.addSprite({ name: s.name + ' نسخة', x: s.x + 30, y: s.y - 30, dir: s.dir, size: s.size, costumes: s.costumes.slice() });
     c.costumeIndex = s.costumeIndex;
     selectedId = c.id;
-    refreshSprites(); showProps(); draw();
+    refreshSprites(); showProps(); draw(); autosave();
+  });
+
+  // ===== تصدير واستيراد الكائنات =====
+  // التصدير يشمل: الخصائص والأزياء (بالصور المرسومة/المرفوعة). اللبنات لا تُصدَّر لأنها تخص مساحة العمل المشتركة.
+  document.getElementById('pexp').addEventListener('click', function () {
+    const s = selectedSprite();
+    if (!s) { setStatus('اختر كائناً أولاً', false); return; }
+    const imgs = {};
+    s.costumes.forEach(function (c) { if (rt.imageData[c]) imgs[c] = rt.imageData[c]; });
+    const data = {
+      labbanatSprite: 1,
+      name: s.name, x: s.x, y: s.y, dir: s.dir, size: s.size,
+      visible: s.visible, costumes: s.costumes.slice(), costumeIndex: s.costumeIndex,
+      rotationStyle: s.rotationStyle, imageData: imgs
+    };
+    const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = s.name + '.sprite.json';
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+    setStatus('صُدّر ' + s.name);
+  });
+  const impfile = document.createElement('input');
+  impfile.type = 'file'; impfile.accept = '.json,application/json'; impfile.style.display = 'none';
+  document.body.appendChild(impfile);
+  document.getElementById('pimp').addEventListener('click', function () { impfile.click(); });
+  function importSpriteData(data) {
+    if (!data || data.labbanatSprite !== 1 || !Array.isArray(data.costumes) || !data.costumes.length) {
+      throw new Error('bad');
+    }
+    // أعد بناء الصور المضمّنة
+    Object.keys(data.imageData || {}).forEach(function (key) {
+      rt.imageData[key] = data.imageData[key];
+      const im = new Image();
+      im.onload = function () { images[key] = im; draw(); };
+      im.src = data.imageData[key];
+    });
+    const sp = rt.addSprite({
+      name: data.name || 'كائن مستورد', x: data.x || 0, y: data.y || 0,
+      dir: data.dir === undefined ? 90 : data.dir, size: data.size || 100,
+      visible: data.visible !== false, costumes: data.costumes.slice()
+    });
+    sp.costumeIndex = Math.min(data.costumeIndex || 0, data.costumes.length - 1);
+    if (data.rotationStyle) sp.rotationStyle = data.rotationStyle;
+    selectedId = sp.id;
+    refreshSprites(); showProps(); draw(); autosave();
+    setStatus('استُورد ' + sp.name);
+  }
+  impfile.addEventListener('change', function (e) {
+    const f = e.target.files[0];
+    if (!f) return;
+    const rd = new FileReader();
+    rd.onload = function () {
+      try {
+        importSpriteData(JSON.parse(rd.result));
+      } catch (err) {
+        setStatus('ملف الكائن غير صالح', false);
+      }
+    };
+    rd.readAsText(f);
+    e.target.value = '';
+  });
+
+  // ===== فتح بالسحب والإفلات: أسقط ملف مشروع أو كائن في أي مكان بالنافذة =====
+  let dragDepth = 0;
+  window.addEventListener('dragenter', function (e) {
+    if (!e.dataTransfer || !e.dataTransfer.types || e.dataTransfer.types.indexOf('Files') < 0) return;
+    dragDepth++;
+    document.body.classList.add('dropzone');
+    e.preventDefault();
+  });
+  window.addEventListener('dragover', function (e) {
+    if (document.body.classList.contains('dropzone')) e.preventDefault();
+  });
+  window.addEventListener('dragleave', function () {
+    if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove('dropzone'); }
+  });
+  window.addEventListener('drop', function (e) {
+    if (!document.body.classList.contains('dropzone')) return;
+    e.preventDefault();
+    dragDepth = 0;
+    document.body.classList.remove('dropzone');
+    const f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (!f) return;
+    f.text().then(function (txt) {
+      let data;
+      try { data = JSON.parse(txt); } catch (err) { setStatus('الملف المُسقط ليس JSON صالحاً', false); return; }
+      try {
+        if (data && data.app === 'labbanat' && data.ws) { loadProject(data); setStatus('تم فتح المشروع بالإفلات 📂'); }
+        else if (data && data.labbanatSprite === 1) { importSpriteData(data); }
+        else setStatus('الملف ليس مشروع لبنات ولا كائناً', false);
+      } catch (err2) { setStatus('تعذر فتح الملف المُسقط', false); }
+    }).catch(function () { setStatus('تعذر قراءة الملف المُسقط', false); });
   });
 
   // ===== محرر الرسم (ارسم زياً) =====
@@ -4808,7 +5809,7 @@ return Blockly.Msg;
       }
       document.getElementById('paint').style.display = 'none';
       pctx2.clearRect(0, 0, PW, PH);
-      refreshSprites(); showProps(); draw();
+      refreshSprites(); showProps(); draw(); autosave();
     };
     im.src = dataUrl;
   });
@@ -4830,7 +5831,7 @@ return Blockly.Msg;
         rt.imageData[key] = rd.result;
         if (rt.backdrops.indexOf(key) < 0) rt.backdrops.push(key);
         rt.backdrop = key;
-        draw();
+        draw(); autosave();
       };
       im.src = rd.result;
     };
@@ -4842,9 +5843,35 @@ return Blockly.Msg;
   function allVarModels() {
     try { return ws.getAllVariables(); } catch (e) { return []; }
   }
+  const SPR_MON = { 'spr:x': 'س', 'spr:y': 'ص', 'spr:dir': 'الاتجاه', 'spr:size': 'الحجم' };
   function varDisplayName(id) {
+    if (SPR_MON[id]) {
+      const s = selectedSprite();
+      return SPR_MON[id] + (s ? ' (' + s.name + ')' : '');
+    }
     const m = allVarModels().find(function (v) { return v.getId() === id; });
     return m ? m.name : id;
+  }
+  function monRead(id) {
+    if (SPR_MON[id]) {
+      const s = selectedSprite();
+      if (!s) return 0;
+      const v = id === 'spr:x' ? s.x : id === 'spr:y' ? s.y : id === 'spr:dir' ? s.dir : s.size;
+      return Math.round(v);
+    }
+    return rt.vars[id];
+  }
+  function monWrite(id, v) {
+    if (SPR_MON[id]) {
+      const s = selectedSprite();
+      if (!s) return;
+      const n = Number(v) || 0;
+      if (id === 'spr:x') s.x = n; else if (id === 'spr:y') s.y = n;
+      else if (id === 'spr:dir') s.dir = n; else s.size = Math.max(5, n);
+      rt.changed(); draw();
+      return;
+    }
+    rt.vars[id] = v;
   }
   function varIsList(id) {
     const m = allVarModels().find(function (v) { return v.getId() === id; });
@@ -4862,6 +5889,12 @@ return Blockly.Msg;
     });
     Object.keys(rt.monitors).forEach(function (id) {
       if (!rt.monitors[id]) return;
+      // عداد يتيم: متغيره حُذف من مساحة العمل — أزل العداد تلقائياً (وإلا علق على المسرح بلا طريقة لإزالته)
+      if (!SPR_MON[id] && !allVarModels().some(function (v) { return v.getId() === id; })) {
+        delete rt.monitors[id];
+        if (monEls[id]) { monEls[id].el.remove(); delete monEls[id]; }
+        return;
+      }
       let rec = monEls[id];
       if (!rec) {
         const el = document.createElement('div');
@@ -4874,7 +5907,7 @@ return Blockly.Msg;
       rec.el.style.right = 'auto'; rec.el.style.bottom = 'auto';
       rec.el.style.left = (ox + pos.x * r.width) + 'px';
       rec.el.style.top = (oy + pos.y * r.height) + 'px';
-      const val = rt.vars[id];
+      const val = monRead(id);
       const isList = varIsList(id) || Array.isArray(val);
       const name = varDisplayName(id);
       let html;
@@ -4882,14 +5915,39 @@ return Blockly.Msg;
         const arr = Array.isArray(val) ? val : [];
         html = '<div class="monlist"><div class="mt">' + esc(name) + '</div><div class="mitems">' +
           (arr.length ? arr.slice(0, 100).map(function (it, i) {
-            return '<div class="mi"><span>' + (i + 1) + '</span><span>' + esc(String(it)) + '</span></div>';
+            return '<div class="mi"><span>' + (i + 1) + '</span><span class="miv" data-var="' + esc(id) + '" data-idx="' + i + '">' + esc(String(it)) + '</span></div>';
           }).join('') : '<div class="mi"><span></span><span>(فارغة)</span></div>') +
-          '</div><div class="mfoot">الطول: ' + arr.length + '</div></div>';
+          '</div><div class="mi madd" data-var="' + esc(id) + '"><span>+</span><span>أضف عنصراً</span></div>' +
+          '<div class="mfoot">الطول: ' + arr.length + '</div></div>';
       } else {
         const shown = (val === undefined || val === null) ? '0' : String(val);
-        html = '<div class="monvar"><b>' + esc(name) + ':</b> <span class="mv" data-var="' + esc(id) + '">' + esc(shown) + '</span></div>';
+        const mode = rt.monitorMode[id];
+        if (mode && mode.mode === 'slider') {
+          html = '<div class="monvar monslider"><b>' + esc(name) + ':</b>' +
+            '<span class="mslider"><span class="mmin medit" data-var="' + esc(id) + '" data-k="min">' + esc(String(mode.min)) + '</span>' +
+            '<input type="range" class="mrange" data-var="' + esc(id) + '" min="' + esc(String(mode.min)) + '" max="' + esc(String(mode.max)) + '" step="any" value="' + esc(String(Number(val) || 0)) + '">' +
+            '<span class="mmax medit" data-var="' + esc(id) + '" data-k="max">' + esc(String(mode.max)) + '</span></span>' +
+            '<span class="mv" data-var="' + esc(id) + '">' + esc(shown) + '</span>' +
+            '<button class="mmode" data-var="' + esc(id) + '" title="عرض عادي">⇄</button></div>';
+        } else {
+          html = '<div class="monvar"><b>' + esc(name) + ':</b> <span class="mv" data-var="' + esc(id) + '">' + esc(shown) + '</span>' +
+            '<button class="mmode" data-var="' + esc(id) + '" title="عرض كمنزلق">⇄</button></div>';
+        }
       }
-      if (html !== rec.last) { rec.el.innerHTML = html; rec.last = html; }
+      if (html !== rec.last) {
+        const modeNow = rt.monitorMode[id];
+        const range = rec.el.querySelector('.mrange');
+        if (range && modeNow && modeNow.mode === 'slider' &&
+            String(range.min) === String(modeNow.min) && String(range.max) === String(modeNow.max)) {
+          // حدّث القيمة دون إعادة بناء المنزلق أثناء السحب
+          range.value = String(Number(val) || 0);
+          const mvEl = rec.el.querySelector('.mv');
+          if (mvEl) mvEl.textContent = (val === undefined || val === null) ? '0' : String(val);
+        } else {
+          rec.el.innerHTML = html;
+        }
+        rec.last = html;
+      }
     });
     // تعديل قيمة المتغير بالنقر على العداد
     box.querySelectorAll('.mv').forEach(function (mv) {
@@ -4907,8 +5965,89 @@ return Blockly.Msg;
         function commit() {
           const t = inp.value;
           const n = parseFloat(t);
-          rt.vars[id] = (t.trim() !== '' && !isNaN(n)) ? n : t;
+          monWrite(id, (t.trim() !== '' && !isNaN(n)) ? n : t);
           renderMonitors(); draw();
+        }
+        inp.addEventListener('blur', commit);
+        inp.addEventListener('keydown', function (e2) { if (e2.key === 'Enter') commit(); });
+      });
+    });
+    // تعديل عناصر القوائم بالنقر، وإضافة عنصر جديد بزر +
+    box.querySelectorAll('.miv').forEach(function (sp) {
+      if (sp.dataset.bound) return;
+      sp.dataset.bound = '1';
+      sp.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        const id = sp.getAttribute('data-var');
+        const idx = Number(sp.getAttribute('data-idx'));
+        const arr = rt.listGet(id);
+        const inp = document.createElement('input');
+        inp.value = (arr[idx] === undefined || arr[idx] === null) ? '' : String(arr[idx]);
+        inp.style.cssText = 'flex:1;border:0;border-radius:4px;padding:1px 4px;font-family:inherit;font-size:12px;';
+        sp.replaceWith(inp);
+        inp.focus(); inp.select();
+        function commit() {
+          const t = inp.value;
+          const n = parseFloat(t);
+          arr[idx] = (t.trim() !== '' && !isNaN(n)) ? n : t;
+          rt.changed(); renderMonitors(); autosave();
+        }
+        inp.addEventListener('blur', commit);
+        inp.addEventListener('keydown', function (e2) { if (e2.key === 'Enter') commit(); });
+      });
+    });
+    box.querySelectorAll('.madd').forEach(function (ad) {
+      if (ad.dataset.bound) return;
+      ad.dataset.bound = '1';
+      ad.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        rt.listGet(ad.getAttribute('data-var')).push('');
+        rt.changed(); renderMonitors(); autosave();
+      });
+    });
+    // تبديل وضع العداد (عادي/منزلق)
+    box.querySelectorAll('.mmode').forEach(function (btn) {
+      if (btn.dataset.bound) return;
+      btn.dataset.bound = '1';
+      btn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        const id = btn.getAttribute('data-var');
+        if (rt.monitorMode[id] && rt.monitorMode[id].mode === 'slider') delete rt.monitorMode[id];
+        else rt.monitorMode[id] = { mode: 'slider', min: 0, max: 100 };
+        rt.changed(); renderMonitors(); autosave();
+      });
+    });
+    // سحب المنزلق يغيّر المتغير مباشرة
+    box.querySelectorAll('.mrange').forEach(function (rg) {
+      if (rg.dataset.bound) return;
+      rg.dataset.bound = '1';
+      rg.addEventListener('input', function () {
+        const id = rg.getAttribute('data-var');
+        monWrite(id, Number(rg.value));
+        const mvEl = rg.closest('.monvar') ? rg.closest('.monvar').querySelector('.mv') : null;
+        if (mvEl) mvEl.textContent = rg.value;
+        rt.changed(); draw();
+      });
+    });
+    // تعديل طرفي المنزلق بالنقر عليهما
+    box.querySelectorAll('.medit').forEach(function (sp) {
+      if (sp.dataset.bound) return;
+      sp.dataset.bound = '1';
+      sp.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        const id = sp.getAttribute('data-var');
+        const k = sp.getAttribute('data-k');
+        const mode = rt.monitorMode[id]; if (!mode) return;
+        const inp = document.createElement('input');
+        inp.value = String(mode[k]);
+        inp.style.cssText = 'width:44px;border:0;border-radius:4px;padding:1px 4px;font-family:inherit;text-align:center;';
+        sp.replaceWith(inp);
+        inp.focus(); inp.select();
+        function commit() {
+          const n = parseFloat(inp.value);
+          if (!isNaN(n)) mode[k] = n;
+          if (mode.max < mode.min) { const t = mode.min; mode.min = mode.max; mode.max = t; }
+          rt.changed(); renderMonitors(); autosave();
         }
         inp.addEventListener('blur', commit);
         inp.addEventListener('keydown', function (e2) { if (e2.key === 'Enter') commit(); });
@@ -4920,7 +6059,7 @@ return Blockly.Msg;
   }
   function makeMonitorDraggable(el, id) {
     el.addEventListener('pointerdown', function (e) {
-      if (e.target.classList && e.target.classList.contains('mv')) return; // النقر على القيمة للتعديل
+      if (e.target.closest && e.target.closest('.mv,.mslider,.mmode,.medit')) return; // النقر على عناصر التحكم
       e.preventDefault();
       const r = document.getElementById('stage').getBoundingClientRect();
       const wrapR = document.getElementById('stagewrap').getBoundingClientRect();
@@ -4951,7 +6090,6 @@ return Blockly.Msg;
       d.className = 'empty';
       d.textContent = 'لا متغيرات بعد — أنشئ واحداً من فئة «المتغيرات» أو «القوائم».';
       panel.appendChild(d);
-      return;
     }
     vars.forEach(function (v) {
       const id = v.getId();
@@ -4971,8 +6109,52 @@ return Blockly.Msg;
       const sp = document.createElement('span');
       sp.textContent = v.name + (v.type === 'list' ? ' (قائمة)' : '');
       row.appendChild(cb); row.appendChild(sp);
+      if (v.type === 'list') {
+        const del = document.createElement('button');
+        del.className = 'mdel';
+        del.textContent = '🗑️';
+        del.title = 'احذف القائمة نهائياً';
+        del.addEventListener('click', function (ev) {
+          ev.preventDefault(); ev.stopPropagation();
+          if (!window.confirm('احذف القائمة «' + v.name + '» نهائياً؟')) return;
+          delete rt.vars[id]; delete rt.monitors[id]; delete rt.monitorMode[id]; delete rt.monitorPos[id];
+          ws.deleteVariableById(id);
+          renderMonitors(); renderMonPanel(); autosave();
+          setStatus('حُذفت القائمة');
+        });
+        row.appendChild(del);
+      }
       panel.appendChild(row);
     });
+    // عدادات الكائن المحدد (س/ص/الاتجاه/الحجم) — مثل مراقبات سكراتش
+    const sel = selectedSprite();
+    if (sel) {
+      const h = document.createElement('div');
+      h.className = 'mrow';
+      const hb = document.createElement('b');
+      hb.textContent = 'الكائن: ' + sel.name;
+      h.appendChild(hb);
+      panel.appendChild(h);
+      [['spr:x', 'س (أفقي)'], ['spr:y', 'ص (عمودي)'], ['spr:dir', 'الاتجاه'], ['spr:size', 'الحجم ٪']].forEach(function (pair) {
+        const row2 = document.createElement('label');
+        row2.className = 'mrow';
+        const cb2 = document.createElement('input');
+        cb2.type = 'checkbox';
+        cb2.checked = !!rt.monitors[pair[0]];
+        cb2.addEventListener('change', function () {
+          rt.monitors[pair[0]] = cb2.checked;
+          if (cb2.checked && !rt.monitorPos[pair[0]]) {
+            const n = Object.keys(rt.monitorPos).length;
+            rt.monitorPos[pair[0]] = { x: 0.03, y: 0.06 + 0.12 * (n % 6) };
+          }
+          renderMonitors(); autosave();
+        });
+        const sp2 = document.createElement('span');
+        sp2.textContent = pair[1];
+        row2.appendChild(cb2); row2.appendChild(sp2);
+        panel.appendChild(row2);
+      });
+    }
   }
   document.getElementById('monbtn').addEventListener('click', function () {
     const panel = document.getElementById('monpanel');
@@ -5005,12 +6187,33 @@ return Blockly.Msg;
   // ===== أزرار المسرح والأدوات =====
   document.getElementById('stageflag').addEventListener('click', run);
   document.getElementById('stagestop').addEventListener('click', function () { rt.stopAll(); setStatus('متوقف'); });
+  document.getElementById('gridbtn').addEventListener('click', function () {
+    showGrid = !showGrid;
+    this.style.background = showGrid ? '#fbbf24' : '';
+    draw();
+  });
+  document.getElementById('shotbtn').addEventListener('click', function () {
+    canvas.toBlob(function (blob) {
+      if (!blob) { setStatus('تعذر حفظ الصورة', false); return; }
+      const aEl = document.createElement('a');
+      aEl.href = URL.createObjectURL(blob);
+      aEl.download = 'مسرح-لبنات.png';
+      aEl.click();
+      setTimeout(function () { URL.revokeObjectURL(aEl.href); }, 4000);
+      setStatus('📷 حُفظت صورة المسرح');
+    }, 'image/png');
+  });
   document.getElementById('fsbtn').addEventListener('click', function () {
     const wrap = document.getElementById('stagewrap');
     if (document.fullscreenElement) document.exitFullscreen();
     else if (wrap.requestFullscreen) wrap.requestFullscreen();
   });
   document.addEventListener('fullscreenchange', function () { draw(); renderMonitors(); });
+  document.getElementById('cleanupbtn').addEventListener('click', function () {
+    ws.cleanUp();
+    document.getElementById('about').style.display = 'none';
+    setStatus('🧹 رُتّبت اللبنات');
+  });
   document.getElementById('aboutbtn').addEventListener('click', function () {
     document.getElementById('about').style.display = 'flex';
   });
@@ -5092,6 +6295,8 @@ return Blockly.Msg;
   });
   document.getElementById('sndbtn').addEventListener('click', function () {
     refreshRecList();
+    const panel = document.getElementById('sndpanel');
+    panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
   });
 
   // ===== الجولة التعليمية =====
@@ -5139,14 +6344,59 @@ return Blockly.Msg;
   document.getElementById('redobtn').addEventListener('click', function () { ws.undo(true); });
   // إغلاق القوائم المنسدلة عند النقر خارجها
   document.addEventListener('click', function (e) {
-    [['examples', 'examplesbtn'], ['monpanel', 'monbtn'], ['sndpanel', 'sndbtn']].forEach(function (pair) {
+    [['examples', 'examplesbtn'], ['monpanel', 'monbtn'], ['sndpanel', 'sndbtn'], ['projpanel', 'projbtn']].forEach(function (pair) {
       const m = document.getElementById(pair[0]);
       if (m.style.display === 'block' && !m.contains(e.target) && e.target.id !== pair[1]) m.style.display = 'none';
     });
   });
 
-  // استعادة آخر عمل
+  // 🎙️ مستشعر شدة الصوت: يبدأ الميكروفون عند أول استعمال فقط (خصوصية وبطارية)
+  let micAnalyser = null, micData = null, micLevel = 0, micStarting = false;
+  function ensureMicLoudness() {
+    if (micAnalyser || micStarting) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    micStarting = true;
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        const mctx = new Ctx();
+        const src = mctx.createMediaStreamSource(stream);
+        micAnalyser = mctx.createAnalyser();
+        micAnalyser.fftSize = 512;
+        micData = new Uint8Array(micAnalyser.fftSize);
+        src.connect(micAnalyser);
+        (function poll() {
+          if (!micAnalyser) return;
+          micAnalyser.getByteTimeDomainData(micData);
+          let sum = 0;
+          for (let i = 0; i < micData.length; i++) { const d = (micData[i] - 128) / 128; sum += d * d; }
+          micLevel = Math.min(100, Math.round(Math.sqrt(sum / micData.length) * 200));
+          requestAnimationFrame(poll);
+        })();
+      } catch (e) { micStarting = false; }
+    }).catch(function () { micStarting = false; });
+  }
+  rt.loudnessFn = function () { ensureMicLoudness(); return micLevel; };
+  // عداد شدة الصوت المرئي على المسرح — يُظهر القيمة الحية كل 150ms
+  setInterval(function () {
+    const meter = document.getElementById('loudmeter');
+    if (!meter || meter.style.display === 'none') return;
+    const lv = rt.loudness();
+    document.getElementById('lfill').style.width = lv + '%';
+    document.getElementById('lfill').style.background = 'hsl(' + Math.max(0, 120 - lv * 1.2) + ' 80% 45%)';
+    document.getElementById('lnum').textContent = lv;
+  }, 150);
+
+  // استعادة آخر عمل (أو المشروع المضمّن في وضع اللاعب)
   (function restore() {
+    if (window.__EMBEDDED_PROJECT__ && window.__EMBEDDED_PROJECT__.ws) {
+      document.body.classList.add('player');
+      try { loadProject(window.__EMBEDDED_PROJECT__); } catch (e) { console.error(e); }
+      refreshSprites(); draw();
+      setStatus('صُنعت بلبنات 🧱');
+      setTimeout(function () { run(); }, 500);
+      return;
+    }
     let data = null;
     try { data = JSON.parse(localStorage.getItem('labbanat') || 'null'); } catch (e) {}
     if (!data || !data.ws) {
