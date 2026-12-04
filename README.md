@@ -12,7 +12,7 @@
 | ![مساحة العمل — لبنات عربية ومسرح / Workspace: Arabic blocks and stage](docs/screenshots/workspace.png) | ![عدادات المتغيرات على المسرح / Variable monitors on stage](docs/screenshots/monitors.png) |
 | ![محرر الرسم الداخلي / Built-in paint editor](docs/screenshots/paint.png) | ![أزرار اللمس للألعاب على الهاتف / Touch gamepad for phones](docs/screenshots/gamepad.png) |
 | ![لبنات الساعة / Clock blocks](docs/screenshots/clock.png) | ![المشاهدون على المسرح / Watchers on stage](docs/screenshots/watchers.png) |
-| ![القوائم / Lists](docs/screenshots/lists.png) | |
+| ![القوائم / Lists](docs/screenshots/lists.png) | ![اللبنات المخصصة / Custom blocks](docs/screenshots/customblocks.png) |
 
 ## المميزات
 
@@ -47,6 +47,13 @@ npm test             # اختبارات المحرك والتوليد (25 + 16 �
 npm install          # لبناء نسخة سطح المكتب فقط
 npm run dist         # ينتج exe محمول عبر electron-builder
 ```
+
+## الجديد في v1.1
+
+- **لبناتي تعمل فعلاً**: اللبنات المخصصة (الإجراءات) أصبحت غير متزامنة — يمكنك وضع «انتظر» والحلقات داخل لبنتك دون أن يتعطل البرنامج (في سكراتش هذا يعمل بلا «تشغيل دون تحديث الشاشة»).
+- وسائط اللبنة تُقرأ بشكل صحيح داخلها ولا تتسرب إلى المتغيرات العامة.
+- أسماء عربية متشابهة للبنات مختلفة لا تتصادم داخلياً.
+- لبنات «مع إرجاع قيمة» تعمل أيضاً بشكل غير متزامن (ميزة إضافية عن سكراتش).
 
 ## الجديد في v1.0
 
@@ -87,7 +94,7 @@ npm run dist         # ينتج exe محمول عبر electron-builder
 - **مبدّل الخلفيات «🖼️»**: زر بجانب المسرح يغيّر خلفية المسرح فوراً (سماء، ليل، شبكة، رمال، عشب، أبيض، وخلفياتك المرسومة) دون لبنات.
 - إصلاح: زر «🔊 الأصوات» كان لا يفتح لوحة التسجيل في v0.3/v0.4 عند أول نقرة.
 
-## حدود صادقة (v1.0)
+## حدود صادقة (v1.1)
 
 - المشاريع المحفوظة في «مشاريعي» تُخزَّن في متصفح الجهاز نفسه: تبقى بعد إغلاق المتصفح، لكنها خاصة بهذا المتصفح/الجهاز وتُفقد إذا مسحت بيانات الموقع — للأرشفة الدائمة استخدم «💾 حفظ» لتنزيل الملف.
 
@@ -116,6 +123,7 @@ Contains no Scratch code or assets.
 - Run: open `dist/labbanat.html` in Chrome, or use the portable Windows exe (two builds: Win7 SP1+ via Electron 22 / Chromium 108, and Win10/11 via current Electron).
 - Build: `node build.js` (no dependencies), tests: `npm test` (runtime + code-generation suites), desktop: `npm install && npm run dist`.
 - Own code: MIT, by Fateh Rezzig (Rezzig Informatique). Block engine: Blockly 11.2.0 by Google, Apache-2.0 (see NOTICES).
+- v1.1 makes custom blocks (procedures) truly usable: definitions compile to async functions and calls await them, so انتظر (wait) and loops work inside a custom block without freezing or breaking the program. Procedure arguments resolve correctly and never leak into global variables, and look-alike Arabic names cannot collide internally. Procedures with return values work async too (a bonus over Scratch).
 - v1.0 adds full Scratch-style lists: a القوائم category with a create-list button, 9 Arabic list blocks with Scratch semantics (1-based indexes, out-of-range no-ops), a scrollable numbered stage watcher whose items you can edit in place (plus an append row), list deletion from the monitors panel, and list persistence in saved projects.
 - v0.9 adds: stage watchers for the selected sprite's x, y, direction and size (like Scratch's reporter watches; editable, slider-capable), rotation-style buttons in the sprite panel, and Ctrl+S / Ctrl+O shortcuts.
 - v0.8 adds: a "now" sensing block (year/month/day/hour/minute/second/weekday from the device clock, like Scratch's "current"), a "when timer exceeds N" event hat (like Scratch's), and a one-click workspace cleanup button; the about dialog now shows the real version automatically.
