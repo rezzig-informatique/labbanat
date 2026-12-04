@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <!--
-  لبنات (Labbanat) v0.1 — برنامج برمجة باللبنات للأطفال، عربي بالكامل ويعمل دون إنترنت.
+  لبنات (Labbanat) v0.2 — برنامج برمجة باللبنات للأطفال، عربي بالكامل ويعمل دون إنترنت.
   الكود الخاص: فاتح رزيق — رزيق للإعلام الآلي (Rezzig Informatique) — رخصة MIT.
   يستخدم Blockly 13.5.0 (محرك اللبنات) — (c) Google — رخصة Apache-2.0 (انظر ملف NOTICES).
   لا يحتوي أي كود أو أصول من برنامج Scratch.
-  بني في: 2026-12-04T20:16:05.734Z
+  بني في: 2026-12-04T20:32:20.608Z
 -->
 <html lang="ar" dir="rtl">
 <head>
@@ -14,7 +14,7 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: Tahoma, 'Segoe UI', Arial, sans-serif; background: #f1f5f9; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-  header { background: linear-gradient(90deg, #0ea5e9, #6366f1); color: #fff; padding: 6px 14px; display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+  header { background: linear-gradient(90deg, #0ea5e9, #6366f1); color: #fff; padding: 6px 14px; display: flex; align-items: center; gap: 8px; flex: 0 0 auto; flex-wrap: wrap; }
   header h1 { font-size: 20px; margin-left: 10px; }
   header .sub { font-size: 11px; opacity: .85; }
   header button { border: 0; border-radius: 8px; padding: 6px 12px; font-family: inherit; font-size: 13px; cursor: pointer; background: rgba(255,255,255,.18); color: #fff; }
@@ -24,9 +24,26 @@
   .spd { display: flex; align-items: center; gap: 4px; font-size: 11px; }
   main { flex: 1; display: flex; min-height: 0; }
   #side { flex: 0 0 500px; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: #e2e8f0; border-left: 1px solid #cbd5e1; overflow-y: auto; }
-  #stagewrap { position: relative; }
-  #stage { width: 480px; height: 360px; border-radius: 10px; border: 2px solid #94a3b8; background: #fff; display: block; }
-  #askbox { position: absolute; bottom: 8px; right: 8px; left: 8px; display: none; gap: 6px; background: #fff; border: 2px solid #6366f1; border-radius: 10px; padding: 8px; align-items: center; }
+  #stagewrap { position: relative; width: 480px; }
+  #stagewrap:fullscreen { width: 100%; background: #0f172a; display: flex; align-items: center; justify-content: center; }
+  #stagewrap:fullscreen #stage { width: min(100vw, calc(100vh * 4 / 3)); height: auto; }
+  #stage { width: 480px; height: 360px; border-radius: 10px; border: 2px solid #94a3b8; background: #fff; display: block; touch-action: none; }
+  #stagectl { position: absolute; top: 6px; right: 6px; display: flex; gap: 6px; z-index: 5; }
+  #stagectl button { width: 34px; height: 34px; border-radius: 50%; border: 0; font-size: 16px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+  #stageflag { background: #16a34a; color: #fff; }
+  #stagestop { background: #dc2626; color: #fff; }
+  #monitors { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+  .mon { position: absolute; pointer-events: auto; cursor: grab; user-select: none; direction: rtl; }
+  .monvar { background: #f59e0b; color: #fff; border-radius: 6px; padding: 3px 8px; font-size: 12px; display: flex; gap: 6px; align-items: center; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+  .monvar b { font-weight: normal; opacity: .9; }
+  .monvar .mv { background: #fff; color: #0f172a; border-radius: 4px; padding: 1px 8px; min-width: 42px; text-align: center; cursor: text; }
+  .monlist { background: #fff; border: 2px solid #f59e0b; border-radius: 8px; width: 190px; font-size: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.25); overflow: hidden; }
+  .monlist .mt { background: #f59e0b; color: #fff; padding: 3px 8px; font-size: 12px; }
+  .monlist .mi { display: flex; gap: 6px; padding: 2px 8px; border-bottom: 1px solid #fde68a; }
+  .monlist .mi span:first-child { color: #94a3b8; min-width: 20px; text-align: left; }
+  .monlist .mitems { max-height: 110px; overflow-y: auto; }
+  .monlist .mfoot { padding: 2px 8px; color: #64748b; font-size: 11px; background: #fffbeb; }
+  #askbox { position: absolute; bottom: 8px; right: 8px; left: 8px; display: none; gap: 6px; background: #fff; border: 2px solid #6366f1; border-radius: 10px; padding: 8px; align-items: center; z-index: 6; }
   #askq { font-size: 13px; color: #1e293b; flex: 1; }
   #askin { border: 1px solid #94a3b8; border-radius: 6px; padding: 5px 8px; font-family: inherit; width: 140px; }
   #askok { background: #6366f1; color: #fff; border: 0; border-radius: 6px; padding: 5px 12px; cursor: pointer; }
@@ -40,6 +57,14 @@
   #costumes { display: none; position: absolute; z-index: 30; background: #fff; border: 1px solid #94a3b8; border-radius: 12px; padding: 10px; grid-template-columns: repeat(4, 1fr); gap: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
   #costumes button { border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; cursor: pointer; display: flex; flex-direction: column; align-items: center; padding: 6px; font-family: inherit; font-size: 11px; }
   #costumes button:hover { border-color: #6366f1; background: #eef2ff; }
+  .dropdown { display: none; position: absolute; z-index: 40; background: #fff; border: 1px solid #94a3b8; border-radius: 12px; padding: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.2); min-width: 240px; }
+  .dropdown .dhead { font-size: 13px; color: #334155; padding: 2px 4px 8px; }
+  #examples .ex { display: block; width: 100%; text-align: right; border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; cursor: pointer; font-family: inherit; font-size: 13px; }
+  #examples .ex:hover { border-color: #6366f1; background: #eef2ff; }
+  #examples .ex small { display: block; color: #64748b; font-size: 11px; margin-top: 2px; }
+  #monpanel .mrow { display: flex; align-items: center; gap: 6px; padding: 4px 6px; font-size: 13px; color: #1e293b; }
+  #monpanel .mrow:hover { background: #f1f5f9; border-radius: 6px; }
+  #monpanel .empty { color: #94a3b8; font-size: 12px; padding: 6px; }
   #blocklyDiv { flex: 1; min-width: 0; }
   #codepanel { position: fixed; bottom: 0; left: 0; width: 46%; height: 38%; background: #0f172a; color: #a5f3fc; display: none; flex-direction: column; z-index: 50; border-top: 3px solid #6366f1; }
   #codepanel header2 { color: #fff; padding: 6px 10px; font-size: 13px; background: #1e293b; display: block; }
@@ -50,18 +75,50 @@
   #props input { width: 62px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 3px 6px; font-family: inherit; }
   #props input[type=checkbox] { width: auto; }
   #props #pname { width: 100px; }
+  #props select { border: 1px solid #cbd5e1; border-radius: 6px; padding: 3px 6px; font-family: inherit; max-width: 120px; }
   #props button { background: #6366f1; color: #fff; border: 0; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-family: inherit; }
   #paint { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.55); z-index: 100; align-items: center; justify-content: center; }
-  #paintin { background: #fff; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  #paintin { background: #fff; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; align-items: center; max-height: 92vh; overflow: auto; }
   #painthead { display: flex; justify-content: space-between; align-items: center; font-size: 15px; }
   #painthead button { border: 0; background: #ef4444; color: #fff; border-radius: 50%; width: 26px; height: 26px; cursor: pointer; }
   #paintcv { border: 2px solid #94a3b8; border-radius: 8px; background: #fff; cursor: crosshair; touch-action: none; }
   #painttools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; }
-  #pal { display: flex; gap: 4px; }
+  #ptools { display: flex; gap: 4px; }
+  .ptool { border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px; padding: 5px 9px; cursor: pointer; font-family: inherit; font-size: 12px; }
+  .ptool.sel { background: #6366f1; color: #fff; border-color: #6366f1; }
+  #pal { display: flex; gap: 4px; align-items: center; }
   .sw { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #cbd5e1; cursor: pointer; }
   .sw.sel { border-color: #0f172a; }
-  #painttools button { border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px; padding: 5px 10px; cursor: pointer; font-family: inherit; }
+  #pcolor { width: 26px; height: 26px; border: 2px solid #cbd5e1; border-radius: 6px; padding: 0; cursor: pointer; background: none; }
+  #painttools button.act { border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px; padding: 5px 10px; cursor: pointer; font-family: inherit; }
   #paintsave { background: #16a34a; color: #fff; border: 0; }
+  #about { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.55); z-index: 110; align-items: center; justify-content: center; }
+  #aboutin { background: #fff; border-radius: 14px; padding: 20px 24px; max-width: 420px; font-size: 13px; color: #334155; line-height: 1.9; }
+  #aboutin h2 { color: #0f172a; margin-bottom: 6px; }
+  #aboutin .ver { color: #6366f1; font-size: 12px; }
+  #aboutin button { background: #6366f1; color: #fff; border: 0; border-radius: 8px; padding: 6px 16px; cursor: pointer; font-family: inherit; margin-top: 10px; }
+
+  /* ===== لمس وشاشات صغيرة (أندرويد) ===== */
+  @media (hover: none) {
+    .spr .del { display: block; } /* لا hover على اللمس: أظهر زر الحذف دائماً */
+    header button { min-height: 38px; min-width: 38px; }
+    #stagectl button { width: 40px; height: 40px; font-size: 18px; }
+    .ptool { padding: 8px 12px; }
+    #painttools button.act { padding: 8px 12px; }
+    .sw { width: 26px; height: 26px; }
+  }
+  @media (max-width: 980px) {
+    main { flex-direction: column; overflow-y: auto; }
+    #side { flex: 0 0 auto; width: 100%; border-left: 0; border-bottom: 1px solid #cbd5e1; overflow-y: visible; }
+    #blocklyDiv { min-height: 65vh; }
+    #codepanel { width: 100%; height: 45%; }
+  }
+  @media (max-width: 520px) {
+    #stagewrap { width: 100%; }
+    #stage { width: 100%; height: auto; }
+    header { gap: 5px; padding: 6px 8px; }
+    header .sub { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -75,14 +132,22 @@
   <button id="save">💾 حفظ المشروع</button>
   <button id="open">📂 فتح</button>
   <button id="new">✨ جديد</button>
+  <button id="examplesbtn">📚 أمثلة</button>
+  <button id="monbtn">📟 العدادات</button>
   <button id="paintbtn">🖌️ ارسم زياً</button>
   <button id="bgbtn">🖼️ خلفية من صورة</button>
+  <button id="undobtn" title="تراجع">↶</button>
+  <button id="redobtn" title="إعادة">↷</button>
+  <button id="fsbtn" title="ملء الشاشة">⛶</button>
+  <button id="aboutbtn" title="حول">ℹ️</button>
   <span id="status"></span>
 </header>
 <main>
   <div id="side">
     <div id="stagewrap">
       <canvas id="stage" width="480" height="360"></canvas>
+      <div id="stagectl"><button id="stageflag" title="تشغيل">🚩</button><button id="stagestop" title="إيقاف">⏹</button></div>
+      <div id="monitors"></div>
       <div id="askbox"><span id="askq"></span><input id="askin"><button id="askok">✔</button></div>
     </div>
     <div id="sprites">
@@ -96,19 +161,46 @@
       <label>الاتجاه <input id="pdir" type="number"></label>
       <label>الحجم ٪ <input id="psize" type="number"></label>
       <label><input id="pvis" type="checkbox"> ظاهر</label>
+      <label>الزي <select id="pcost"></select></label>
+      <button id="pedit" title="تحرير الزي المرسوم">🖌️ تحرير الزي</button>
       <button id="pdup">نسخ الكائن</button>
+    </div>
+    <div id="examples" class="dropdown">
+      <div class="dhead">📚 مشاريع جاهزة للتعلم — اختر مثالاً:</div>
+    </div>
+    <div id="monpanel" class="dropdown">
+      <div class="dhead">📟 اختر ما يظهر على المسرح:</div>
     </div>
     <div id="paint">
       <div id="paintin">
-        <div id="painthead">🖌️ ارسم زياً جديداً <button id="paintclose">×</button></div>
+        <div id="painthead"><span id="painttitle">🖌️ ارسم زياً جديداً</span> <button id="paintclose">×</button></div>
         <canvas id="paintcv" width="280" height="280"></canvas>
         <div id="painttools">
+          <div id="ptools">
+            <button class="ptool sel" data-t="brush" title="فرشاة">🖌️</button>
+            <button class="ptool" data-t="eraser" title="ممحاة">🧽</button>
+            <button class="ptool" data-t="line" title="خط">📏</button>
+            <button class="ptool" data-t="rect" title="مستطيل">▭</button>
+            <button class="ptool" data-t="ellipse" title="دائرة">◯</button>
+            <button class="ptool" data-t="fill" title="تعبئة">🪣</button>
+          </div>
           <div id="pal"></div>
+          <input type="color" id="pcolor" value="#0f172a" title="لون حر">
           <label>الحجم <input type="range" id="brush" min="2" max="40" value="8"></label>
-          <button id="eraser">🧽 ممحاة</button>
-          <button id="paintclear">🗑️ مسح</button>
-          <button id="paintsave">💾 حفظ ككائن جديد</button>
+          <button class="act" id="paintundo" title="تراجع">↶</button>
+          <button class="act" id="paintclear">🗑️ مسح</button>
+          <button class="act" id="paintsave">💾 حفظ</button>
         </div>
+      </div>
+    </div>
+    <div id="about">
+      <div id="aboutin">
+        <h2>🧱 لبنات</h2>
+        <div class="ver">الإصدار 0.2</div>
+        <p>بيئة برمجة باللبنات للأطفال: عربية بالكامل، مجانية، تعمل دون إنترنت من ملف واحد.</p>
+        <p>من تطوير <b>فاتح رزيق — رزيق للإعلام الآلي (Rezzig Informatique)</b><br>الترخيص: MIT (كود مفتوح ومجاني)</p>
+        <p>محرك اللبنات: Blockly 11.2.0 من Google بترخيص Apache-2.0.<br>لا يحتوي أي كود أو أصول من سكراتش.</p>
+        <button id="aboutclose">إغلاق</button>
       </div>
     </div>
   </div>
@@ -2824,6 +2916,10 @@ return Blockly.Msg;
       this.asker = opts.asker || null;   // async (question, sprite) => answer
       this.onchange = opts.onchange || null;
       this.answer = '';
+      this.vars = {};        // قيم المتغيرات والقوائم (مفتاحها معرّف المتغير في Blockly)
+      this.monitors = {};    // معرّف متغير -> true إذا كان عداده ظاهراً على المسرح
+      this.monitorPos = {};  // معرّف متغير -> {x, y} موضع العداد على المسرح (نسبة 0..1)
+      this.imageData = {};   // 'img:الاسم' -> dataURL للصور المرفوعة والمرسومة (تُحفظ مع المشروع)
     }
 
     addSprite(opts) {
@@ -3174,9 +3270,14 @@ return Blockly.Msg;
     // ---------- الحفظ ----------
     serialize() {
       return {
-        version: 1,
+        version: 2,
         backdrop: this.backdrop,
-        sprites: this.sprites.map(function (s) {
+        backdrops: this.backdrops.slice(),
+        vars: Object.assign({}, this.vars),
+        monitors: Object.assign({}, this.monitors),
+        monitorPos: JSON.parse(JSON.stringify(this.monitorPos)),
+        imageData: Object.assign({}, this.imageData),
+        sprites: this.sprites.filter(function (s) { return !s.isClone; }).map(function (s) {
           return {
             name: s.name, x: s.x, y: s.y, dir: s.dir, size: s.size,
             visible: s.visible, costumes: s.costumes, costumeIndex: s.costumeIndex,
@@ -3191,6 +3292,11 @@ return Blockly.Msg;
       this.penStrokes = [];
       this.stamps = [];
       if (data.backdrop) this.backdrop = data.backdrop;
+      if (data.backdrops && data.backdrops.length) this.backdrops = data.backdrops.slice();
+      this.vars = Object.assign({}, data.vars || {});
+      this.monitors = Object.assign({}, data.monitors || {});
+      this.monitorPos = JSON.parse(JSON.stringify(data.monitorPos || {}));
+      this.imageData = Object.assign({}, data.imageData || {});
       const self = this;
       (data.sprites || []).forEach(function (sd) { self.addSprite(sd); });
       this.changed();
@@ -3335,6 +3441,9 @@ return Blockly.Msg;
     stack('lb_next_costume', '🎭 الزي التالي', C.looks);
     stack('lb_set_backdrop', '🖼️ بدّل الخلفية إلى %1', C.looks, [{ type: 'field_dropdown', name: 'BACKDROP', options: backdropOpts }]);
     stack('lb_next_backdrop', '🖼️ الخلفية التالية', C.looks);
+    val('lb_costume_num', 'رقم الزي', C.looks, [], 'Number');
+    val('lb_backdrop_num', 'رقم الخلفية', C.looks, [], 'Number');
+    val('lb_size', 'الحجم', C.looks, [], 'Number');
 
     // ===== الصوت =====
     stack('lb_tone', '🎵 شغّل نغمة بتردد %1 بآلة %2 لمدة %3 ثانية', C.sound,
@@ -3440,6 +3549,9 @@ return Blockly.Msg;
     F['lb_next_costume'] = function () { return 'await __rt.nextCostume(__s);\n'; };
     F['lb_set_backdrop'] = function (b) { return 'await __rt.setBackdrop(' + JSON.stringify(b.getFieldValue('BACKDROP')) + ');\n'; };
     F['lb_next_backdrop'] = function () { return 'await __rt.nextBackdrop();\n'; };
+    F['lb_costume_num'] = function () { return ['(__s.costumeIndex + 1)', ORDER_ATOMIC]; };
+    F['lb_backdrop_num'] = function () { return ['(__rt.backdrops.indexOf(__rt.backdrop) + 1)', ORDER_ATOMIC]; };
+    F['lb_size'] = function () { return ['__s.size', ORDER_ATOMIC]; };
 
     F['lb_tone'] = function (b) { return 'await __rt.playTone(' + v(b, 'FREQ') + ', ' + v(b, 'SECS') + ', ' + JSON.stringify(b.getFieldValue('INST')) + ');\n'; };
     F['lb_drum'] = function (b) { return 'await __rt.playDrum(' + JSON.stringify(b.getFieldValue('KIND')) + ', ' + v(b, 'SECS') + ');\n'; };
@@ -3500,6 +3612,50 @@ return Blockly.Msg;
       return out;
     };
 
+    // ===== توجيه المتغيرات عبر __rt.vars =====
+    // نعيد تعريف مولدات متغيرات Blockly لتقرأ/تكتب في __rt.vars حتى تستطيع الواجهة
+    // عرض العدادات على المسرح. معاملات الإجراءات تبقى متغيرات محلية داخل الدالة.
+    function isProcParam(block, varId) {
+      let p = block.getParent();
+      while (p) {
+        if ((p.type === 'procedures_defnoreturn' || p.type === 'procedures_defreturn') &&
+            p.getVars && p.getVars().indexOf(varId) >= 0) return true;
+        p = p.getParent();
+      }
+      return false;
+    }
+    function varExpr(block, generator) {
+      const id = block.getFieldValue('VAR');
+      if (isProcParam(block, id)) return generator.getVariableName(id);
+      return '__rt.vars[' + JSON.stringify(id) + ']';
+    }
+    const ASSIGN = 2, ADDITION = 20, NONE_O = 0;
+    F['variables_get'] = function (b, g) { return [varExpr(b, g), 99]; };
+    F['variables_set'] = function (b, g) {
+      return varExpr(b, g) + ' = ' + (g.valueToCode(b, 'VALUE', ASSIGN) || '0') + ';\n';
+    };
+    F['variables_get_dynamic'] = F['variables_get'];
+    F['variables_set_dynamic'] = F['variables_set'];
+    F['math_change'] = function (b, g) {
+      const x = varExpr(b, g);
+      const d = g.valueToCode(b, 'DELTA', ADDITION) || '0';
+      return x + " = (typeof " + x + " === 'number' ? " + x + ' : 0) + ' + d + ';\n';
+    };
+    F['text_append'] = function (b, g) {
+      const x = varExpr(b, g);
+      const t = g.valueToCode(b, 'TEXT', NONE_O) || "''";
+      return x + ' = String(' + x + " == null ? '' : " + x + ') + String(' + t + ');\n';
+    };
+    F['controls_for'] = function (b, g) {
+      const x = varExpr(b, g);
+      const from = g.valueToCode(b, 'FROM', ASSIGN) || '0';
+      const to = g.valueToCode(b, 'TO', ASSIGN) || '0';
+      const by = g.valueToCode(b, 'BY', ASSIGN) || '1';
+      const body = g.statementToCode(b, 'DO');
+      return 'for (' + x + ' = ' + from + '; ((' + by + ') >= 0 ? ' + x + ' <= (' + to + ') : ' + x +
+        ' >= (' + to + ')); ' + x + ' += (' + by + ')) {\n' + body + '}\n';
+    };
+
     // إصلاح ترجمات عربية في Blockly
     Blockly.Msg.LISTS_CREATE_WITH_INPUT_WITH = 'أنشئ قائمة مع';
     Blockly.Msg.LISTS_CREATE_EMPTY_TITLE = 'أنشئ قائمة فارغة';
@@ -3517,7 +3673,7 @@ return Blockly.Msg;
       { kind: 'category', name: 'الأحداث', colour: C.events, contents: ['lb_flag', 'lb_key', 'lb_click', 'lb_recv', 'lb_backdrop_event', 'lb_send', 'lb_send_wait'].map(k) },
       { kind: 'category', name: 'التحكم', colour: C.control, contents: ['lb_wait', 'lb_repeat', 'lb_forever', 'lb_if', 'lb_ifelse', 'lb_repeat_until', 'lb_wait_until', 'lb_clone', 'lb_clone_start', 'lb_delete_clone', 'lb_stop'].map(k) },
       { kind: 'category', name: 'الحركة', colour: C.motion, contents: ['lb_move', 'lb_turn_r', 'lb_turn_l', 'lb_goto', 'lb_goto_target', 'lb_glide', 'lb_point', 'lb_point_towards', 'lb_change_x', 'lb_set_x', 'lb_change_y', 'lb_set_y', 'lb_bounce', 'lb_rot_style', 'lb_x', 'lb_y', 'lb_dir'].map(k) },
-      { kind: 'category', name: 'المظهر', colour: C.looks, contents: ['lb_say', 'lb_say_secs', 'lb_think', 'lb_think_secs', 'lb_show', 'lb_hide', 'lb_change_size', 'lb_set_size', 'lb_effect_change', 'lb_effect_set', 'lb_effect_clear', 'lb_layer', 'lb_set_costume', 'lb_next_costume', 'lb_set_backdrop', 'lb_next_backdrop'].map(k) },
+      { kind: 'category', name: 'المظهر', colour: C.looks, contents: ['lb_say', 'lb_say_secs', 'lb_think', 'lb_think_secs', 'lb_show', 'lb_hide', 'lb_change_size', 'lb_set_size', 'lb_effect_change', 'lb_effect_set', 'lb_effect_clear', 'lb_layer', 'lb_set_costume', 'lb_next_costume', 'lb_costume_num', 'lb_set_backdrop', 'lb_next_backdrop', 'lb_backdrop_num', 'lb_size'].map(k) },
       { kind: 'category', name: 'الصوت', colour: C.sound, contents: ['lb_tone', 'lb_drum'].map(k) },
       { kind: 'category', name: 'القلم', colour: C.pen, contents: ['lb_pen_down', 'lb_pen_up', 'lb_pen_color', 'lb_pen_size', 'lb_stamp', 'lb_clear'].map(k) },
       { kind: 'category', name: 'الاستشعار', colour: C.sensing, contents: ['lb_ask', 'lb_answer', 'lb_mouse_x', 'lb_mouse_y', 'lb_key_pressed', 'lb_touching', 'lb_distance', 'lb_timer', 'lb_reset_timer'].map(k) },
@@ -3530,6 +3686,118 @@ return Blockly.Msg;
   function k(t) { return { kind: 'block', type: t }; }
 
   return { defineBlocks: defineBlocks, TOOLBOX: TOOLBOX };
+});
+</script>
+<script>/* ===== لبنات — مشاريع الأمثلة — MIT ===== */
+/*
+ * لبنات (Labbanat) — مشاريع أمثلة جاهزة للتعلم
+ * كود خاص: فاتح رزيق — رزيق للإعلام الآلي (Rezzig Informatique) — الترخيص: MIT
+ * كل مثال مشروع كامل (لبنات + حالة المسرح) يُفتح من قائمة «أمثلة».
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.LabbanatExamples = factory();
+})(typeof self !== 'undefined' ? self : globalThis, function () {
+  'use strict';
+
+  function num(n) { return { shadow: { type: 'math_number', fields: { NUM: n } } }; }
+  function txt(t) { return { shadow: { type: 'text', fields: { TEXT: t } } }; }
+  function blk(type, fields, inputs) {
+    const b = { type: type };
+    if (fields) b.fields = fields;
+    if (inputs) b.inputs = inputs;
+    return b;
+  }
+  function seq() {
+    // يربط اللبنات بالتسلسل ويرجع الأولى
+    const blocks = Array.prototype.slice.call(arguments);
+    for (let i = blocks.length - 2; i >= 0; i--) blocks[i].next = { block: blocks[i + 1] };
+    return blocks[0];
+  }
+  function wrapDO(b, inner) { b.inputs = b.inputs || {}; b.inputs.DO = { block: inner }; return b; }
+  function ws() { return { blocks: { languageVersion: 0, blocks: Array.prototype.slice.call(arguments) } }; }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  // ===== مثال 1: أول مربع (قلم + تكرار) =====
+  const square = {
+    title: '🟦 أول مربع',
+    desc: 'القلم والتكرار: ارسم مربعاً بأربع لبنات فقط',
+    rt: { backdrop: 'grid', sprites: [{ name: 'روبوت 1', costumes: ['robot'] }] },
+    ws: ws(
+      wrapDO(blk('lb_flag', null, null),
+        seq(
+          blk('lb_pen_down'),
+          wrapDO(blk('lb_repeat', null, { TIMES: num(4) }),
+            seq(
+              blk('lb_move', null, { STEPS: num(70) }),
+              blk('lb_turn_r', null, { DEG: num(90) })
+            )),
+          blk('lb_pen_up'),
+          blk('lb_say_secs', null, { TEXT: txt('رسمتُ مربعاً! 🟦'), SECS: num(2) })
+        ))
+    )
+  };
+  square.ws.blocks.blocks[0].x = 40; square.ws.blocks.blocks[0].y = 40;
+
+  // ===== مثال 2: فراشات ملونة (نسخ + مؤثرات) =====
+  const butterflies = {
+    title: '🦋 فراشات ملونة',
+    desc: 'النسخ والمؤثرات: ست نسخ، كل واحدة بلون وموضع عشوائي',
+    rt: { backdrop: 'grass', sprites: [{ name: 'فراشة 1', costumes: ['butterfly'] }] },
+    ws: ws(
+      wrapDO(blk('lb_flag'),
+        seq(
+          wrapDO(blk('lb_repeat', null, { TIMES: num(6) }),
+            blk('lb_clone', { TARGET: 'myself' })),
+          blk('lb_hide')
+        )),
+      wrapDO(blk('lb_clone_start'),
+        seq(
+          blk('lb_goto_target', { TARGET: 'random' }),
+          blk('lb_effect_set', { FX: 'color' }, { V: { block: blk('math_random_int', null, { FROM: num(30), TO: num(360) }) } }),
+          blk('lb_say', null, { TEXT: txt('أنا نسخة!') })
+        ))
+    )
+  };
+  butterflies.ws.blocks.blocks[0].x = 40; butterflies.ws.blocks.blocks[0].y = 40;
+  butterflies.ws.blocks.blocks[1].x = 430; butterflies.ws.blocks.blocks[1].y = 40;
+
+  // ===== مثال 3: أمسك الكرة (لعبة بالفأرة) =====
+  const resetBall = seq(
+    blk('lb_goto_target', { TARGET: 'random' }),
+    blk('lb_set_y', null, { Y: num(170) })
+  );
+  const paddle = wrapDO(blk('lb_flag'),
+    wrapDO(blk('lb_forever'),
+      blk('lb_set_x', null, { X: { block: blk('lb_mouse_x') } })));
+  const ball = wrapDO(blk('lb_flag'),
+    wrapDO(blk('lb_forever'),
+      seq(
+        blk('lb_change_y', null, { DY: num(-6) }),
+        wrapDO(blk('lb_if', null, { COND: { block: blk('lb_touching', { TARGET: 'المضرب' }) } }),
+          seq(
+            blk('lb_say_secs', null, { TEXT: txt('أحسنت! 🎉'), SECS: num(0.6) }),
+            clone(resetBall)
+          )),
+        wrapDO(blk('lb_if', null, { COND: { block: blk('logic_compare', { OP: 'LT' }, { A: { block: blk('lb_y') }, B: num(-165) }) } }),
+          clone(resetBall))
+      )));
+  const catchGame = {
+    title: '🏓 أمسك الكرة',
+    desc: 'لعبة كاملة: حرك المضرب بالفأرة وأمسك الكرة قبل أن تقع',
+    rt: {
+      backdrop: 'sky',
+      sprites: [
+        { name: 'المضرب', costumes: ['car'], y: -150, size: 70 },
+        { name: 'الكرة', costumes: ['ball'], y: 170, size: 60 }
+      ]
+    },
+    ws: ws(paddle, ball)
+  };
+  catchGame.ws.blocks.blocks[0].x = 40; catchGame.ws.blocks.blocks[0].y = 40;
+  catchGame.ws.blocks.blocks[1].x = 460; catchGame.ws.blocks.blocks[1].y = 40;
+
+  return [square, butterflies, catchGame];
 });
 </script>
 <script>/* ===== لبنات — واجهة التطبيق — MIT ===== */
@@ -3601,7 +3869,6 @@ return Blockly.Msg;
   const input = { mouseX: 0, mouseY: 0, keys: new Set() };
   const rt = new RT.Runtime({ audio: audio, asker: asker, input: input, onchange: draw });
   window.__rt = rt; // for debugging
-
   // ===== رسم الأزياء (رسوم vector خاصة بنا، لا صور من سكراتش) =====
   const COSTUME_PAINTERS = {
     robot: function (c, s) {
@@ -3713,6 +3980,25 @@ return Blockly.Msg;
     c.closePath();
   }
   const images = {}; // 'img:الاسم' -> HTMLImageElement
+  // تخزين مؤقت لرسم الأزياء البرمجية (أداء): نرسم كل زي بحجم معيّن مرة واحدة
+  const costumeCache = {};
+  function costumeBitmap(costume, s) {
+    const key = costume + '|' + (Math.round(s * 4) / 4);
+    let entry = costumeCache[key];
+    if (!entry) {
+      if (Object.keys(costumeCache).length > 400) { for (const k in costumeCache) delete costumeCache[k]; }
+      const pad = s * 0.6 + 8; // بعض الأزياء تتجاوز نصف قطرها (لهب الصاروخ، هوائي الروبوت)
+      const size = Math.max(8, Math.ceil(2 * pad));
+      const cv = document.createElement('canvas');
+      cv.width = size; cv.height = size;
+      const c = cv.getContext('2d');
+      c.translate(size / 2, size / 2);
+      (COSTUME_PAINTERS[costume] || COSTUME_PAINTERS.robot)(c, s);
+      entry = { cv: cv, half: size / 2 };
+      costumeCache[key] = entry;
+    }
+    return entry;
+  }
   function drawCostume(c, costume, x, y, dirDeg, sizePct, rotStyle, effects) {
     const s = 30 * sizePct / 100;
     c.save();
@@ -3727,11 +4013,14 @@ return Blockly.Msg;
     if (rotStyle === 'all') ang = (dirDeg - 90) * Math.PI / 180;
     else if (rotStyle === 'leftright' && (dirDeg > 90 || dirDeg < -90)) c.scale(-1, 1);
     c.rotate(ang);
-    if (costume.indexOf('img:') === 0 && images[costume] && images[costume].complete) {
-      const im = images[costume], k = (s * 2) / Math.max(im.width, im.height);
-      c.drawImage(im, -im.width * k / 2, -im.height * k / 2, im.width * k, im.height * k);
+    if (costume.indexOf('img:') === 0) {
+      if (images[costume] && images[costume].complete) {
+        const im = images[costume], k = (s * 2) / Math.max(im.width, im.height);
+        c.drawImage(im, -im.width * k / 2, -im.height * k / 2, im.width * k, im.height * k);
+      }
     } else {
-      (COSTUME_PAINTERS[costume] || COSTUME_PAINTERS.robot)(c, s);
+      const bmp = costumeBitmap(costume, s);
+      c.drawImage(bmp.cv, -bmp.half, -bmp.half);
     }
     c.restore();
   }
@@ -3777,6 +4066,7 @@ return Blockly.Msg;
       lastPenKey = penKey; penDirty = false;
     }
     ctx.drawImage(penCanvas, 0, 0);
+    renderMonitors();
     rt.sprites.forEach(function (s) {
       if (!s.visible) return;
       drawCostume(ctx, s.costume, sx(s.x), sy(s.y), s.dir, s.size, s.rotationStyle, s.effects);
@@ -3794,8 +4084,8 @@ return Blockly.Msg;
     });
   }
 
-  // ===== مدخلات المسرح =====
-  canvas.addEventListener('mousemove', function (e) {
+  // ===== مدخلات المسرح (فأرة ولمس) =====
+  canvas.addEventListener('pointermove', function (e) {
     const r = canvas.getBoundingClientRect();
     input.mouseX = Math.round((e.clientX - r.left) * (W / r.width) - W / 2);
     input.mouseY = Math.round(H / 2 - (e.clientY - r.top) * (H / r.height));
@@ -3807,7 +4097,7 @@ return Blockly.Msg;
     }
   });
   let dragSprite = null, dragMoved = false;
-  canvas.addEventListener('mousedown', function (e) {
+  canvas.addEventListener('pointerdown', function (e) {
     const r = canvas.getBoundingClientRect();
     const mx = (e.clientX - r.left) * (W / r.width) - W / 2;
     const my = H / 2 - (e.clientY - r.top) * (H / r.height);
@@ -3816,7 +4106,7 @@ return Blockly.Msg;
       if (s.visible && Math.hypot(mx - s.x, my - s.y) <= s.radius() + 6) { dragSprite = s; dragMoved = false; break; }
     }
   });
-  window.addEventListener('mouseup', function () { setTimeout(function () { dragSprite = null; }, 0); });
+  window.addEventListener('pointerup', function () { setTimeout(function () { dragSprite = null; }, 0); });
   canvas.addEventListener('click', function (e) {
     if (dragMoved) { dragMoved = false; return; }
     const r = canvas.getBoundingClientRect();
@@ -3846,6 +4136,7 @@ return Blockly.Msg;
     media: SPRITES_PNG + '#', // حيلة: الرمز # يجعل اللاحق fragment فيُقرأ base64 ويتجاهل اسم الملف
   });
 
+  window.__ws = ws; // for debugging
 
 
   // ===== تشغيل =====
@@ -3968,6 +4259,7 @@ return Blockly.Msg;
       im.onload = function () {
         const key = 'img:' + f.name;
         images[key] = im;
+        rt.imageData[key] = rd.result; // تُحفظ الصورة مع المشروع
         rt.addSprite({ costumes: [key], name: f.name.replace(/\.\w+$/, '') });
         document.getElementById('costumes').style.display = 'none';
         refreshSprites(); draw();
@@ -3983,12 +4275,29 @@ return Blockly.Msg;
   });
 
   // ===== حفظ / فتح =====
+  function rebuildImages() {
+    // يعيد بناء عناصر الصور من rt.imageData بعد فتح مشروع
+    Object.keys(rt.imageData || {}).forEach(function (key) {
+      if (images[key]) return;
+      const im = new Image();
+      im.onload = function () { refreshSprites(); draw(); };
+      im.src = rt.imageData[key];
+      images[key] = im;
+    });
+  }
   function autosave() {
     try {
-      localStorage.setItem('labbanat', JSON.stringify({
+      const data = JSON.stringify({
         ws: Blockly.serialization.workspaces.save(ws), rt: rt.serialize()
-      }));
-    } catch (e) {}
+      });
+      try {
+        const prev = localStorage.getItem('labbanat');
+        if (prev) localStorage.setItem('labbanat.bak', prev);
+      } catch (e) {}
+      localStorage.setItem('labbanat', data);
+    } catch (e) {
+      setStatus('تنبيه: تعذر الحفظ التلقائي (امتلأت مساحة التخزين المحلية)', false);
+    }
   }
   document.getElementById('save').addEventListener('click', function () {
     const data = JSON.stringify({ app: 'labbanat', version: 1, ws: Blockly.serialization.workspaces.save(ws), rt: rt.serialize() }, null, 2);
@@ -4014,9 +4323,21 @@ return Blockly.Msg;
   function loadProject(data) {
     rt.stopAll();
     rt.clearHandlers();
-    if (data.rt) rt.loadState(data.rt);
-    if (data.ws) Blockly.serialization.workspaces.load(data.ws, ws);
-    refreshSprites(); draw();
+    const prevWs = Blockly.serialization.workspaces.save(ws);
+    const prevRt = rt.serialize();
+    try {
+      if (data.rt) rt.loadState(data.rt);
+      if (data.ws) Blockly.serialization.workspaces.load(data.ws, ws);
+    } catch (err) {
+      // استرجع الحالة السابقة عند فشل التحميل
+      try {
+        rt.loadState(prevRt);
+        Blockly.serialization.workspaces.load(prevWs, ws);
+      } catch (e2) {}
+      throw new Error('ملف المشروع غير صالح أو تالف');
+    }
+    rebuildImages();
+    refreshSprites(); renderMonitors(); draw();
   }
   document.getElementById('new').addEventListener('click', function () {
     if (!confirm('مشروع جديد؟ سيُحذف العمل الحالي غير المحفوظ.')) return;
@@ -4043,6 +4364,17 @@ return Blockly.Msg;
     document.getElementById('pdir').value = Math.round(s.dir);
     document.getElementById('psize').value = Math.round(s.size);
     document.getElementById('pvis').checked = s.visible;
+    // قائمة أزياء الكائن
+    const pcost = document.getElementById('pcost');
+    pcost.innerHTML = '';
+    s.costumes.forEach(function (ck, i) {
+      const o = document.createElement('option');
+      o.value = i;
+      o.textContent = ck.indexOf('img:') === 0 ? ck.slice(4) : (COSTUME_NAMES[ck] || ck);
+      pcost.appendChild(o);
+    });
+    pcost.value = s.costumeIndex;
+    document.getElementById('pedit').style.display = s.costume.indexOf('img:') === 0 ? '' : 'none';
   }
   function bindProp(id, fn) {
     document.getElementById(id).addEventListener('change', function (e) {
@@ -4058,6 +4390,17 @@ return Blockly.Msg;
   bindProp('pdir', function (s, el) { s.dir = RT.normDir(parseFloat(el.value) || 0); });
   bindProp('psize', function (s, el) { s.size = Math.max(5, parseFloat(el.value) || 100); });
   bindProp('pvis', function (s, el) { s.visible = el.checked; });
+  document.getElementById('pcost').addEventListener('change', function (e) {
+    const s = selectedSprite();
+    if (!s) return;
+    s.costumeIndex = parseInt(e.target.value, 10) || 0;
+    draw(); refreshSprites(); showProps();
+  });
+  document.getElementById('pedit').addEventListener('click', function () {
+    const s = selectedSprite();
+    if (!s || s.costume.indexOf('img:') !== 0) { setStatus('التحرير متاح للأزياء المرسومة أو المرفوعة فقط', false); return; }
+    openPaint(s.costume);
+  });
   document.getElementById('pdup').addEventListener('click', function () {
     const s = selectedSprite();
     if (!s) return;
@@ -4069,8 +4412,24 @@ return Blockly.Msg;
 
   // ===== محرر الرسم (ارسم زياً) =====
   const paintcv = document.getElementById('paintcv');
-  const pctx2 = paintcv.getContext('2d');
-  let brushColor = '#0f172a', erasing = false, painting = false;
+  const pctx2 = paintcv.getContext('2d', { willReadFrequently: true });
+  const PW = 280, PH = 280;
+  let paintTool = 'brush', brushColor = '#0f172a', painting = false;
+  let paintStart = null, paintSnap = null, editKey = null;
+  const undoStack = [];
+  function pushUndo() {
+    try {
+      undoStack.push(paintcv.toDataURL('image/png'));
+      if (undoStack.length > 12) undoStack.shift();
+    } catch (e) {}
+  }
+  function paintUndo() {
+    const last = undoStack.pop();
+    if (!last) return;
+    const im = new Image();
+    im.onload = function () { pctx2.clearRect(0, 0, PW, PH); pctx2.drawImage(im, 0, 0); };
+    im.src = last;
+  }
   const PALETTE = ['#0f172a', '#ffffff', '#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', '#92400e'];
   const pal = document.getElementById('pal');
   PALETTE.forEach(function (col, i) {
@@ -4078,50 +4437,142 @@ return Blockly.Msg;
     d.className = 'sw' + (i === 0 ? ' sel' : '');
     d.style.background = col;
     d.addEventListener('click', function () {
-      brushColor = col; erasing = false;
+      brushColor = col;
+      document.getElementById('pcolor').value = col;
       pal.querySelectorAll('.sw').forEach(function (n) { n.classList.remove('sel'); });
       d.classList.add('sel');
     });
     pal.appendChild(d);
   });
-  function paintDot(e) {
+  document.getElementById('pcolor').addEventListener('input', function (e) {
+    brushColor = e.target.value;
+    pal.querySelectorAll('.sw').forEach(function (n) { n.classList.remove('sel'); });
+  });
+  document.querySelectorAll('.ptool').forEach(function (b) {
+    b.addEventListener('click', function () {
+      paintTool = b.getAttribute('data-t');
+      document.querySelectorAll('.ptool').forEach(function (n) { n.classList.remove('sel'); });
+      b.classList.add('sel');
+    });
+  });
+  function paintPos(e) {
     const r = paintcv.getBoundingClientRect();
-    const x = (e.clientX - r.left) * (280 / r.width);
-    const y = (e.clientY - r.top) * (280 / r.height);
-    pctx2.globalCompositeOperation = erasing ? 'destination-out' : 'source-over';
+    return [(e.clientX - r.left) * (PW / r.width), (e.clientY - r.top) * (PH / r.height)];
+  }
+  function brushDot(x, y) {
+    pctx2.globalCompositeOperation = paintTool === 'eraser' ? 'destination-out' : 'source-over';
     pctx2.fillStyle = brushColor;
     pctx2.beginPath();
     pctx2.arc(x, y, document.getElementById('brush').value / 2, 0, 7);
     pctx2.fill();
+    pctx2.globalCompositeOperation = 'source-over';
   }
-  paintcv.addEventListener('pointerdown', function (e) { painting = true; paintDot(e); });
-  paintcv.addEventListener('pointermove', function (e) { if (painting) paintDot(e); });
-  window.addEventListener('pointerup', function () { painting = false; });
-  document.getElementById('eraser').addEventListener('click', function () {
-    erasing = !erasing;
-    document.getElementById('eraser').style.background = erasing ? '#fca5a5' : '';
+  function drawShape(x0, y0, x1, y1) {
+    pctx2.strokeStyle = brushColor;
+    pctx2.lineWidth = document.getElementById('brush').value;
+    pctx2.lineCap = 'round';
+    pctx2.beginPath();
+    if (paintTool === 'line') { pctx2.moveTo(x0, y0); pctx2.lineTo(x1, y1); }
+    else if (paintTool === 'rect') { pctx2.rect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0)); }
+    else if (paintTool === 'ellipse') {
+      pctx2.ellipse((x0 + x1) / 2, (y0 + y1) / 2, Math.abs(x1 - x0) / 2, Math.abs(y1 - y0) / 2, 0, 0, 7);
+    }
+    pctx2.stroke();
+  }
+  function floodFill(sx0, sy0, color) {
+    const img = pctx2.getImageData(0, 0, PW, PH);
+    const d = img.data;
+    const x0 = Math.round(sx0), y0 = Math.round(sy0);
+    if (x0 < 0 || y0 < 0 || x0 >= PW || y0 >= PH) return;
+    const i0 = (y0 * PW + x0) * 4;
+    const tr = d[i0], tg = d[i0 + 1], tb = d[i0 + 2], ta = d[i0 + 3];
+    const m = /^#?(\w{2})(\w{2})(\w{2})$/.exec(color);
+    if (!m) return;
+    const fr = parseInt(m[1], 16), fg = parseInt(m[2], 16), fb = parseInt(m[3], 16);
+    if (tr === fr && tg === fg && tb === fb && ta === 255) return;
+    const stack = [[x0, y0]];
+    while (stack.length) {
+      const p = stack.pop(), x = p[0], y = p[1];
+      if (x < 0 || y < 0 || x >= PW || y >= PH) continue;
+      const i = (y * PW + x) * 4;
+      if (d[i] !== tr || d[i + 1] !== tg || d[i + 2] !== tb || d[i + 3] !== ta) continue;
+      d[i] = fr; d[i + 1] = fg; d[i + 2] = fb; d[i + 3] = 255;
+      stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+    }
+    pctx2.putImageData(img, 0, 0);
+  }
+  paintcv.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    const p = paintPos(e);
+    if (paintTool === 'fill') { pushUndo(); floodFill(p[0], p[1], brushColor); return; }
+    pushUndo();
+    painting = true;
+    paintStart = p;
+    if (paintTool === 'brush' || paintTool === 'eraser') brushDot(p[0], p[1]);
+    else paintSnap = pctx2.getImageData(0, 0, PW, PH);
   });
-  document.getElementById('paintclear').addEventListener('click', function () { pctx2.clearRect(0, 0, 280, 280); });
-  document.getElementById('paintbtn').addEventListener('click', function () {
+  paintcv.addEventListener('pointermove', function (e) {
+    if (!painting) return;
+    const p = paintPos(e);
+    if (paintTool === 'brush' || paintTool === 'eraser') {
+      // خط متصل بين النقطتين حتى لا تتقطع الفرشاة
+      const last = paintStart;
+      const dist = Math.hypot(p[0] - last[0], p[1] - last[1]);
+      const steps = Math.max(1, Math.floor(dist / 2));
+      for (let i = 1; i <= steps; i++) {
+        brushDot(last[0] + (p[0] - last[0]) * i / steps, last[1] + (p[1] - last[1]) * i / steps);
+      }
+      paintStart = p;
+    } else if (paintSnap) {
+      pctx2.putImageData(paintSnap, 0, 0); // معاينة الشكل
+      drawShape(paintStart[0], paintStart[1], p[0], p[1]);
+    }
+  });
+  window.addEventListener('pointerup', function () { painting = false; paintSnap = null; });
+  document.getElementById('paintundo').addEventListener('click', paintUndo);
+  document.getElementById('paintclear').addEventListener('click', function () {
+    pushUndo(); pctx2.clearRect(0, 0, PW, PH);
+  });
+  function openPaint(key) {
+    // key: مفتاح زي موجود للتحرير، أو null لزي جديد
+    editKey = key || null;
+    undoStack.length = 0;
+    pctx2.clearRect(0, 0, PW, PH);
+    document.getElementById('painttitle').textContent = key ? '🖌️ تحرير الزي' : '🖌️ ارسم زياً جديداً';
+    document.getElementById('paintsave').textContent = key ? '💾 حفظ التعديل' : '💾 حفظ ككائن جديد';
+    if (key && images[key]) {
+      const im = images[key];
+      const k = Math.min(PW / im.width, PH / im.height);
+      pctx2.drawImage(im, (PW - im.width * k) / 2, (PH - im.height * k) / 2, im.width * k, im.height * k);
+    }
     document.getElementById('paint').style.display = 'flex';
-  });
+  }
+  document.getElementById('paintbtn').addEventListener('click', function () { openPaint(null); });
   document.getElementById('paintclose').addEventListener('click', function () {
     document.getElementById('paint').style.display = 'none';
   });
   let drawCount = 0;
   document.getElementById('paintsave').addEventListener('click', function () {
-    drawCount++;
-    const key = 'img:رسمة ' + drawCount;
+    const dataUrl = paintcv.toDataURL('image/png');
     const im = new Image();
     im.onload = function () {
-      images[key] = im;
-      const s = rt.addSprite({ costumes: [key], name: 'رسمة ' + drawCount });
-      selectedId = s.id;
+      if (editKey) {
+        images[editKey] = im;
+        rt.imageData[editKey] = dataUrl;
+        setStatus('تم حفظ تعديل الزي');
+      } else {
+        drawCount++;
+        const key = 'img:رسمة ' + drawCount;
+        images[key] = im;
+        rt.imageData[key] = dataUrl;
+        const s = rt.addSprite({ costumes: [key], name: 'رسمة ' + drawCount });
+        selectedId = s.id;
+      }
       document.getElementById('paint').style.display = 'none';
-      pctx2.clearRect(0, 0, 280, 280);
+      pctx2.clearRect(0, 0, PW, PH);
       refreshSprites(); showProps(); draw();
     };
-    im.src = paintcv.toDataURL('image/png');
+    im.src = dataUrl;
   });
 
   // ===== خلفية من صورة =====
@@ -4138,6 +4589,7 @@ return Blockly.Msg;
       im.onload = function () {
         const key = 'img:' + f.name;
         images[key] = im;
+        rt.imageData[key] = rd.result;
         if (rt.backdrops.indexOf(key) < 0) rt.backdrops.push(key);
         rt.backdrop = key;
         draw();
@@ -4148,12 +4600,207 @@ return Blockly.Msg;
     e.target.value = '';
   });
 
+  // ===== عدادات المتغيرات والقوائم على المسرح =====
+  function allVarModels() {
+    try { return ws.getAllVariables(); } catch (e) { return []; }
+  }
+  function varDisplayName(id) {
+    const m = allVarModels().find(function (v) { return v.getId() === id; });
+    return m ? m.name : id;
+  }
+  function varIsList(id) {
+    const m = allVarModels().find(function (v) { return v.getId() === id; });
+    return m ? (m.type === 'list') : false;
+  }
+  const monEls = {}; // varId -> {el, last}
+  function renderMonitors() {
+    const box = document.getElementById('monitors');
+    const r = document.getElementById('stage').getBoundingClientRect();
+    const wrapR = document.getElementById('stagewrap').getBoundingClientRect();
+    const ox = r.left - wrapR.left, oy = r.top - wrapR.top;
+    // أزل العدادات التي لم تعد مفعّلة
+    Object.keys(monEls).forEach(function (id) {
+      if (!rt.monitors[id]) { monEls[id].el.remove(); delete monEls[id]; }
+    });
+    Object.keys(rt.monitors).forEach(function (id) {
+      if (!rt.monitors[id]) return;
+      let rec = monEls[id];
+      if (!rec) {
+        const el = document.createElement('div');
+        el.className = 'mon';
+        makeMonitorDraggable(el, id);
+        box.appendChild(el);
+        rec = monEls[id] = { el: el, last: null };
+      }
+      const pos = rt.monitorPos[id] || { x: 0.03, y: 0.06 + 0.12 * Object.keys(monEls).indexOf(id) };
+      rec.el.style.right = 'auto'; rec.el.style.bottom = 'auto';
+      rec.el.style.left = (ox + pos.x * r.width) + 'px';
+      rec.el.style.top = (oy + pos.y * r.height) + 'px';
+      const val = rt.vars[id];
+      const isList = varIsList(id) || Array.isArray(val);
+      const name = varDisplayName(id);
+      let html;
+      if (isList) {
+        const arr = Array.isArray(val) ? val : [];
+        html = '<div class="monlist"><div class="mt">' + esc(name) + '</div><div class="mitems">' +
+          (arr.length ? arr.slice(0, 100).map(function (it, i) {
+            return '<div class="mi"><span>' + (i + 1) + '</span><span>' + esc(String(it)) + '</span></div>';
+          }).join('') : '<div class="mi"><span></span><span>(فارغة)</span></div>') +
+          '</div><div class="mfoot">الطول: ' + arr.length + '</div></div>';
+      } else {
+        const shown = (val === undefined || val === null) ? '0' : String(val);
+        html = '<div class="monvar"><b>' + esc(name) + ':</b> <span class="mv" data-var="' + esc(id) + '">' + esc(shown) + '</span></div>';
+      }
+      if (html !== rec.last) { rec.el.innerHTML = html; rec.last = html; }
+    });
+    // تعديل قيمة المتغير بالنقر على العداد
+    box.querySelectorAll('.mv').forEach(function (mv) {
+      if (mv.dataset.bound) return;
+      mv.dataset.bound = '1';
+      mv.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        const id = mv.getAttribute('data-var');
+        const cur = rt.vars[id];
+        const inp = document.createElement('input');
+        inp.value = (cur === undefined || cur === null) ? '' : String(cur);
+        inp.style.cssText = 'width:70px;border:0;border-radius:4px;padding:1px 6px;font-family:inherit;text-align:center;';
+        mv.replaceWith(inp);
+        inp.focus(); inp.select();
+        function commit() {
+          const t = inp.value;
+          const n = parseFloat(t);
+          rt.vars[id] = (t.trim() !== '' && !isNaN(n)) ? n : t;
+          renderMonitors(); draw();
+        }
+        inp.addEventListener('blur', commit);
+        inp.addEventListener('keydown', function (e2) { if (e2.key === 'Enter') commit(); });
+      });
+    });
+  }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function makeMonitorDraggable(el, id) {
+    el.addEventListener('pointerdown', function (e) {
+      if (e.target.classList && e.target.classList.contains('mv')) return; // النقر على القيمة للتعديل
+      e.preventDefault();
+      const r = document.getElementById('stage').getBoundingClientRect();
+      const wrapR = document.getElementById('stagewrap').getBoundingClientRect();
+      const startX = e.clientX, startY = e.clientY;
+      const p0 = rt.monitorPos[id] || { x: 0.03, y: 0.05 };
+      function move(ev) {
+        const nx = p0.x + (ev.clientX - startX) / r.width;
+        const ny = p0.y + (ev.clientY - startY) / r.height;
+        rt.monitorPos[id] = { x: Math.max(0, Math.min(0.9, nx)), y: Math.max(0, Math.min(0.92, ny)) };
+        renderMonitors();
+      }
+      function up() {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        autosave();
+      }
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+    });
+  }
+  // لوحة اختيار العدادات
+  function renderMonPanel() {
+    const panel = document.getElementById('monpanel');
+    panel.querySelectorAll('.mrow,.empty').forEach(function (n) { n.remove(); });
+    const vars = allVarModels();
+    if (!vars.length) {
+      const d = document.createElement('div');
+      d.className = 'empty';
+      d.textContent = 'لا متغيرات بعد — أنشئ واحداً من فئة «المتغيرات» أو «القوائم».';
+      panel.appendChild(d);
+      return;
+    }
+    vars.forEach(function (v) {
+      const id = v.getId();
+      const row = document.createElement('label');
+      row.className = 'mrow';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = !!rt.monitors[id];
+      cb.addEventListener('change', function () {
+        rt.monitors[id] = cb.checked;
+        if (cb.checked && !rt.monitorPos[id]) {
+          const n = Object.keys(rt.monitorPos).length;
+          rt.monitorPos[id] = { x: 0.03, y: 0.06 + 0.12 * (n % 6) };
+        }
+        renderMonitors(); autosave();
+      });
+      const sp = document.createElement('span');
+      sp.textContent = v.name + (v.type === 'list' ? ' (قائمة)' : '');
+      row.appendChild(cb); row.appendChild(sp);
+      panel.appendChild(row);
+    });
+  }
+  document.getElementById('monbtn').addEventListener('click', function () {
+    const panel = document.getElementById('monpanel');
+    renderMonPanel();
+    panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+  });
+
+  // ===== قائمة الأمثلة =====
+  (function examplesMenu() {
+    const menu = document.getElementById('examples');
+    (window.LabbanatExamples || []).forEach(function (ex) {
+      const b = document.createElement('button');
+      b.className = 'ex';
+      b.innerHTML = esc(ex.title) + '<small>' + esc(ex.desc) + '</small>';
+      b.addEventListener('click', function () {
+        if (!confirm('فتح مثال «' + ex.title + '»؟ سيحل محل المشروع الحالي.')) return;
+        try {
+          loadProject({ ws: JSON.parse(JSON.stringify(ex.ws)), rt: JSON.parse(JSON.stringify(ex.rt)) });
+          menu.style.display = 'none';
+          setStatus('فُتح المثال: ' + ex.title);
+        } catch (err) { setStatus('تعذر فتح المثال', false); }
+      });
+      menu.appendChild(b);
+    });
+    document.getElementById('examplesbtn').addEventListener('click', function () {
+      menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+    });
+  })();
+
+  // ===== أزرار المسرح والأدوات =====
+  document.getElementById('stageflag').addEventListener('click', run);
+  document.getElementById('stagestop').addEventListener('click', function () { rt.stopAll(); setStatus('متوقف'); });
+  document.getElementById('fsbtn').addEventListener('click', function () {
+    const wrap = document.getElementById('stagewrap');
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (wrap.requestFullscreen) wrap.requestFullscreen();
+  });
+  document.addEventListener('fullscreenchange', function () { draw(); renderMonitors(); });
+  document.getElementById('aboutbtn').addEventListener('click', function () {
+    document.getElementById('about').style.display = 'flex';
+  });
+  document.getElementById('aboutclose').addEventListener('click', function () {
+    document.getElementById('about').style.display = 'none';
+  });
+  document.getElementById('undobtn').addEventListener('click', function () { ws.undo(false); });
+  document.getElementById('redobtn').addEventListener('click', function () { ws.undo(true); });
+  // إغلاق القوائم المنسدلة عند النقر خارجها
+  document.addEventListener('click', function (e) {
+    [['examples', 'examplesbtn'], ['monpanel', 'monbtn']].forEach(function (pair) {
+      const m = document.getElementById(pair[0]);
+      if (m.style.display === 'block' && !m.contains(e.target) && e.target.id !== pair[1]) m.style.display = 'none';
+    });
+  });
+
   // استعادة آخر عمل
   (function restore() {
     let data = null;
     try { data = JSON.parse(localStorage.getItem('labbanat') || 'null'); } catch (e) {}
-    if (data && data.ws) loadProject(data);
-    else {
+    if (!data || !data.ws) {
+      // جرّب النسخة الاحتياطية عند تلف الرئيسية
+      try { data = JSON.parse(localStorage.getItem('labbanat.bak') || 'null'); } catch (e) {}
+    }
+    if (data && data.ws) {
+      try { loadProject(data); draw(); return; } catch (e) { /* أكمل بالمشروع الترحيبي */ }
+    }
+    {
       rt.addSprite({ name: 'روبوت 1', costumes: ['robot'] });
       // مشروع ترحيبي بسيط: قل مرحباً، ارسم مربعاً، ثم قل انتهيت
       const num = function (n) { return { shadow: { type: 'math_number', fields: { NUM: n } } }; };
