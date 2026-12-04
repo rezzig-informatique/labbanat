@@ -44,6 +44,13 @@
       return (rt ? rt.backdrops : ['sky', 'night', 'grid', 'sand', 'grass', 'white'])
         .map(function (b) { return [names[b] || b, b]; });
     }
+    function soundOpts() {
+      const built = [['نقرة', 'pop'], ['عملة', 'coin'], ['قفزة', 'jump'], ['ليزر', 'laser'],
+        ['جرس', 'bell'], ['مواء', 'meow'], ['رشّة ماء', 'splash'], ['انفجار', 'boom']];
+      const rec = [];
+      if (rt && rt.soundsData) Object.keys(rt.soundsData).forEach(function (n) { rec.push([n, 'rec:' + n]); });
+      return built.concat(rec);
+    }
     function cloneOpts() {
       const opts = [['نفسي', 'myself']];
       (rt ? rt.sprites : []).forEach(function (s) { opts.push([s.name, s.name]); });
@@ -131,6 +138,12 @@
       [N('FREQ'), { type: 'field_dropdown', name: 'INST', options: [['بيانو', 'sine'], ['ناي', 'triangle'], ['كمنجة', 'sawtooth'], ['إيقاع', 'square']] }, N('SECS')]);
     stack('lb_drum', '🥁 اضرب طبلة %1 لمدة %2 ثانية', C.sound,
       [{ type: 'field_dropdown', name: 'KIND', options: [['خفيفة', 'tick'], ['قوية', 'boom'], ['جرس', 'bell']] }, N('SECS')]);
+    stack('lb_sound_play', '🔊 شغّل الصوت %1', C.sound, [{ type: 'field_dropdown', name: 'SND', options: soundOpts }]);
+    stack('lb_sound_play_wait', '🔊 شغّل الصوت %1 حتى نهايته', C.sound, [{ type: 'field_dropdown', name: 'SND', options: soundOpts }]);
+    stack('lb_stop_sounds', '🔇 أوقف كل الأصوات', C.sound);
+    stack('lb_set_volume', '🔉 اجعل شدة الصوت %1 ٪', C.sound, [N('VOL')]);
+    stack('lb_change_volume', '🔉 غيّر شدة الصوت بمقدار %1', C.sound, [N('DV')]);
+    val('lb_volume', 'شدة الصوت', C.sound, [], 'Number');
 
     // ===== القلم =====
     stack('lb_pen_down', '🖊️ أنزل القلم', C.pen);
@@ -168,6 +181,8 @@
     val('lb_distance', 'المسافة إلى %1', C.sensing, [{ type: 'field_dropdown', name: 'TARGET', options: touchOpts }], 'Number');
     val('lb_timer', 'المؤقت', C.sensing, [], 'Number');
     stack('lb_reset_timer', '⏲️ صفّر المؤقت', C.sensing);
+    stack('lb_pad_show', '🎮 أظهر أزرار اللمس على المسرح', C.sensing);
+    stack('lb_pad_hide', '🎮 أخفِ أزرار اللمس', C.sensing);
 
     Blockly.defineBlocksWithJsonArray(json);
 
@@ -236,6 +251,14 @@
 
     F['lb_tone'] = function (b) { return 'await __rt.playTone(' + v(b, 'FREQ') + ', ' + v(b, 'SECS') + ', ' + JSON.stringify(b.getFieldValue('INST')) + ');\n'; };
     F['lb_drum'] = function (b) { return 'await __rt.playDrum(' + JSON.stringify(b.getFieldValue('KIND')) + ', ' + v(b, 'SECS') + ');\n'; };
+    F['lb_sound_play'] = function (b) { return 'await __rt.playSound(' + JSON.stringify(b.getFieldValue('SND')) + ', false);\n'; };
+    F['lb_sound_play_wait'] = function (b) { return 'await __rt.playSound(' + JSON.stringify(b.getFieldValue('SND')) + ', true);\n'; };
+    F['lb_stop_sounds'] = function () { return 'await __rt.stopSounds();\n'; };
+    F['lb_set_volume'] = function (b) { return 'await __rt.setVolume(' + v(b, 'VOL') + ');\n'; };
+    F['lb_change_volume'] = function (b) { return 'await __rt.changeVolume(' + v(b, 'DV') + ');\n'; };
+    F['lb_volume'] = function () { return ['__rt.getVolume()', ORDER_ATOMIC]; };
+    F['lb_pad_show'] = function () { return 'await __rt.showPad(true);\n'; };
+    F['lb_pad_hide'] = function () { return 'await __rt.showPad(false);\n'; };
 
     F['lb_pen_down'] = function () { return 'await __rt.penDown(__s);\n'; };
     F['lb_pen_up'] = function () { return 'await __rt.penUp(__s);\n'; };
@@ -355,9 +378,9 @@
       { kind: 'category', name: 'التحكم', colour: C.control, contents: ['lb_wait', 'lb_repeat', 'lb_forever', 'lb_if', 'lb_ifelse', 'lb_repeat_until', 'lb_wait_until', 'lb_clone', 'lb_clone_start', 'lb_delete_clone', 'lb_stop'].map(k) },
       { kind: 'category', name: 'الحركة', colour: C.motion, contents: ['lb_move', 'lb_turn_r', 'lb_turn_l', 'lb_goto', 'lb_goto_target', 'lb_glide', 'lb_point', 'lb_point_towards', 'lb_change_x', 'lb_set_x', 'lb_change_y', 'lb_set_y', 'lb_bounce', 'lb_rot_style', 'lb_x', 'lb_y', 'lb_dir'].map(k) },
       { kind: 'category', name: 'المظهر', colour: C.looks, contents: ['lb_say', 'lb_say_secs', 'lb_think', 'lb_think_secs', 'lb_show', 'lb_hide', 'lb_change_size', 'lb_set_size', 'lb_effect_change', 'lb_effect_set', 'lb_effect_clear', 'lb_layer', 'lb_set_costume', 'lb_next_costume', 'lb_costume_num', 'lb_set_backdrop', 'lb_next_backdrop', 'lb_backdrop_num', 'lb_size'].map(k) },
-      { kind: 'category', name: 'الصوت', colour: C.sound, contents: ['lb_tone', 'lb_drum'].map(k) },
+      { kind: 'category', name: 'الصوت', colour: C.sound, contents: ['lb_tone', 'lb_drum', 'lb_sound_play', 'lb_sound_play_wait', 'lb_stop_sounds', 'lb_set_volume', 'lb_change_volume', 'lb_volume'].map(k) },
       { kind: 'category', name: 'القلم', colour: C.pen, contents: ['lb_pen_down', 'lb_pen_up', 'lb_pen_color', 'lb_pen_size', 'lb_stamp', 'lb_clear'].map(k) },
-      { kind: 'category', name: 'الاستشعار', colour: C.sensing, contents: ['lb_ask', 'lb_answer', 'lb_mouse_x', 'lb_mouse_y', 'lb_key_pressed', 'lb_touching', 'lb_distance', 'lb_timer', 'lb_reset_timer'].map(k) },
+      { kind: 'category', name: 'الاستشعار', colour: C.sensing, contents: ['lb_ask', 'lb_answer', 'lb_mouse_x', 'lb_mouse_y', 'lb_key_pressed', 'lb_touching', 'lb_distance', 'lb_timer', 'lb_reset_timer', 'lb_pad_show', 'lb_pad_hide'].map(k) },
       { kind: 'category', name: 'العمليات', colour: '#22c55e', contents: ['math_number', 'text', 'math_arithmetic', 'math_modulo', 'math_random_int', 'math_round', 'math_single', 'logic_compare', 'logic_operation', 'logic_negate', 'logic_boolean', 'text_join', 'text_length', 'text_charAt', 'text_prompt_ext'].map(k) },
       { kind: 'category', name: 'المتغيرات', colour: '#ef4444', custom: 'VARIABLE' },
       { kind: 'category', name: 'القوائم', colour: '#8b5cf6', custom: 'LIST' },

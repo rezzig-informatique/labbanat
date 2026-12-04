@@ -15,30 +15,106 @@
   let lastPenKey = '', penDirty = true;
 
   const audio = (function () {
-    let ac = null;
-    function ensure() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); return ac; }
+    let ac = null, master = null, vol = 1;
+    const active = [];     // مصادر نشطة لإيقافها عند «أوقف كل الأصوات»
+    const recBufs = {};    // اسم التسجيل -> AudioBuffer
+    const recDurs = {};    // اسم التسجيل -> المدة بالثواني
+    function ensure() {
+      if (!ac) {
+        ac = new (window.AudioContext || window.webkitAudioContext)();
+        master = ac.createGain();
+        master.gain.value = vol;
+        master.connect(ac.destination);
+      }
+      if (ac.state === 'suspended') { try { ac.resume(); } catch (e) {} }
+      return ac;
+    }
+    function track(src) {
+      active.push(src);
+      src.onended = function () { const i = active.indexOf(src); if (i >= 0) active.splice(i, 1); };
+    }
+    function tone(freq0, freq1, dur, type, peak, delay) {
+      const a = ensure();
+      const t0 = a.currentTime + (delay || 0);
+      const o = a.createOscillator();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(Math.max(30, freq0), t0);
+      if (freq1 && freq1 !== freq0) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq1), t0 + dur);
+      const g = a.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(peak == null ? 0.2 : peak, t0 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+      o.connect(g); g.connect(master);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+      track(o);
+    }
+    function noise(dur, peak, filterFreq) {
+      const a = ensure();
+      const len = Math.floor(a.sampleRate * dur);
+      const buf = a.createBuffer(1, len, a.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = a.createBufferSource(); src.buffer = buf;
+      const f = a.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filterFreq || 3000;
+      const g = a.createGain(); g.gain.value = peak == null ? 0.25 : peak;
+      src.connect(f); f.connect(g); g.connect(master);
+      src.start(); track(src);
+    }
+    // وصفات الأصوات الجاهزة — مولّدة برمجياً بالكامل (بلا ملفات صوتية خارجية)
+    const RECIPES = {
+      pop:    { dur: 0.10, fn: function () { tone(700, 250, 0.09, 'square', 0.18); } },
+      coin:   { dur: 0.30, fn: function () { tone(988, 988, 0.08, 'sine', 0.2); tone(1319, 1319, 0.2, 'sine', 0.2, 0.08); } },
+      jump:   { dur: 0.28, fn: function () { tone(280, 720, 0.26, 'sine', 0.22); } },
+      laser:  { dur: 0.32, fn: function () { tone(1300, 90, 0.3, 'sawtooth', 0.16); } },
+      bell:   { dur: 0.90, fn: function () { tone(880, 880, 0.85, 'sine', 0.22); tone(1320, 1320, 0.5, 'sine', 0.1); } },
+      meow:   { dur: 0.60, fn: function () { tone(500, 950, 0.22, 'triangle', 0.22); tone(950, 420, 0.34, 'triangle', 0.2, 0.22); } },
+      splash: { dur: 0.45, fn: function () { noise(0.4, 0.22, 2200); tone(300, 120, 0.2, 'sine', 0.1); } },
+      boom:   { dur: 0.70, fn: function () { noise(0.55, 0.3, 900); tone(110, 40, 0.55, 'sine', 0.3); } }
+    };
     return {
       playTone: function (freq, secs, inst) {
-        try {
-          const a = ensure(), o = a.createOscillator(), g = a.createGain();
-          o.type = inst || 'sine'; o.frequency.value = freq;
-          g.gain.setValueAtTime(0.18, a.currentTime);
-          g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + secs);
-          o.connect(g); g.connect(a.destination);
-          o.start(); o.stop(a.currentTime + secs);
-        } catch (e) {}
+        try { tone(freq, freq, secs, inst || 'sine', 0.18); } catch (e) {}
       },
       playDrum: function (kind, secs) {
         try {
-          const a = ensure(), o = a.createOscillator(), g = a.createGain();
-          o.type = kind === 'boom' ? 'sine' : 'square';
-          o.frequency.setValueAtTime(kind === 'boom' ? 120 : (kind === 'bell' ? 880 : 300), a.currentTime);
-          o.frequency.exponentialRampToValueAtTime(kind === 'bell' ? 440 : 50, a.currentTime + secs);
-          g.gain.setValueAtTime(0.25, a.currentTime);
-          g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + secs);
-          o.connect(g); g.connect(a.destination);
-          o.start(); o.stop(a.currentTime + secs);
+          if (kind === 'boom') { tone(120, 40, secs, 'sine', 0.28); noise(Math.min(secs, 0.3), 0.18, 700); }
+          else if (kind === 'bell') { tone(880, 440, secs, 'sine', 0.22); }
+          else { tone(300, 60, secs, 'square', 0.2); }
         } catch (e) {}
+      },
+      playSound: function (name) {
+        try {
+          name = String(name || '');
+          if (name.indexOf('rec:') === 0) {
+            const buf = recBufs[name.slice(4)];
+            if (buf) { const a = ensure(); const src = a.createBufferSource(); src.buffer = buf; src.connect(master); src.start(); track(src); }
+            return;
+          }
+          const r = RECIPES[name]; if (r) r.fn();
+        } catch (e) {}
+      },
+      soundDuration: function (name) {
+        name = String(name || '');
+        if (name.indexOf('rec:') === 0) return recDurs[name.slice(4)] || 0.5;
+        const r = RECIPES[name]; return r ? r.dur : 0.3;
+      },
+      addRecording: function (name, dataUrl, dur, done) {
+        recDurs[name] = dur || 0.5;
+        try {
+          const a = ensure();
+          fetch(dataUrl).then(function (r) { return r.arrayBuffer(); }).then(function (ab) {
+            a.decodeAudioData(ab, function (buf) { recBufs[name] = buf; if (done) done(true); }, function () { if (done) done(false); });
+          }).catch(function () { if (done) done(false); });
+        } catch (e) { if (done) done(false); }
+      },
+      removeRecording: function (name) { delete recBufs[name]; delete recDurs[name]; },
+      stopAll: function () {
+        active.slice().forEach(function (src) { try { src.stop(); } catch (e) {} });
+        active.length = 0;
+      },
+      setVolume: function (v) {
+        vol = Math.max(0, Math.min(100, v)) / 100;
+        if (master) { try { master.gain.value = vol; } catch (e) {} }
       }
     };
   })();
@@ -320,6 +396,41 @@
   });
   window.addEventListener('keyup', function (e) { input.keys.delete(e.key === ' ' ? 'Space' : e.key); });
 
+  // ===== أزرار اللمس (للهواتف والأجهزة اللوحية) =====
+  const pad = document.getElementById('gamepad');
+  const padPointers = {}; // pointerId -> key
+  function padPress(btn, pid) {
+    const k = btn.getAttribute('data-k');
+    padPointers[pid] = k;
+    btn.classList.add('on');
+    input.keys.add(k); rt.emitKey(k);
+  }
+  function padRelease(pid) {
+    const k = padPointers[pid];
+    if (!k) return;
+    delete padPointers[pid];
+    let still = false;
+    Object.keys(padPointers).forEach(function (p) { if (padPointers[p] === k) still = true; });
+    if (!still) {
+      input.keys.delete(k);
+      document.querySelectorAll('.gbtn').forEach(function (b) { if (b.getAttribute('data-k') === k) b.classList.remove('on'); });
+    }
+  }
+  document.querySelectorAll('.gbtn').forEach(function (btn) {
+    btn.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      try { btn.setPointerCapture(e.pointerId); } catch (er) {}
+      padPress(btn, e.pointerId);
+    });
+    btn.addEventListener('pointerup', function (e) { padRelease(e.pointerId); });
+    btn.addEventListener('pointercancel', function (e) { padRelease(e.pointerId); });
+  });
+  function setPadVisible(show) { pad.style.display = show ? 'flex' : 'none'; }
+  rt.onpad = setPadVisible;
+  document.getElementById('padbtn').addEventListener('click', function () {
+    setPadVisible(pad.style.display === 'none' || pad.style.display === '');
+  });
+
   // ===== Blockly =====
   LabbanatBlocks.defineBlocks(Blockly, rt);
   const SPRITES_PNG = 'data:image/png;base64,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';
@@ -466,6 +577,13 @@
     rd.readAsDataURL(f);
     e.target.value = '';
   });
+
+  // رسم خلفية جديدة، أو تحرير الخلفية الحالية إذا كانت صورة
+  document.getElementById('bdpaintbtn').addEventListener('click', function () {
+    const cur = rt.backdrop;
+    if (cur && cur.indexOf('img:') === 0 && images[cur]) openPaint(cur, 'backdrop');
+    else openPaint(null, 'backdrop');
+  });
   document.addEventListener('click', function (e) {
     const menu = document.getElementById('costumes');
     if (menu.style.display === 'grid' && !menu.contains(e.target) && e.target.id !== 'addspr' && !document.getElementById('addspr').contains(e.target)) menu.style.display = 'none';
@@ -534,6 +652,10 @@
       throw new Error('ملف المشروع غير صالح أو تالف');
     }
     rebuildImages();
+    Object.keys(rt.soundsData).forEach(function (name) {
+      audio.addRecording(name, rt.soundsData[name].data, rt.soundsData[name].dur, function () {});
+    });
+    audio.setVolume(rt.volume);
     refreshSprites(); renderMonitors(); draw();
   }
   document.getElementById('new').addEventListener('click', function () {
@@ -610,7 +732,8 @@
   // ===== محرر الرسم (ارسم زياً) =====
   const paintcv = document.getElementById('paintcv');
   const pctx2 = paintcv.getContext('2d', { willReadFrequently: true });
-  const PW = 280, PH = 280;
+  let PW = 280, PH = 280;
+  let editKind = 'sprite'; // sprite | backdrop
   let paintTool = 'brush', brushColor = '#0f172a', painting = false;
   let paintStart = null, paintSnap = null, editKey = null;
   const undoStack = [];
@@ -730,13 +853,20 @@
   document.getElementById('paintclear').addEventListener('click', function () {
     pushUndo(); pctx2.clearRect(0, 0, PW, PH);
   });
-  function openPaint(key) {
-    // key: مفتاح زي موجود للتحرير، أو null لزي جديد
+  function openPaint(key, kind) {
+    // key: مفتاح صورة موجودة للتحرير، أو null لجديدة — kind: sprite (زي) أو backdrop (خلفية)
     editKey = key || null;
+    editKind = kind === 'backdrop' ? 'backdrop' : 'sprite';
+    PW = editKind === 'backdrop' ? 384 : 280;
+    PH = editKind === 'backdrop' ? 288 : 280;
+    paintcv.width = PW; paintcv.height = PH;
     undoStack.length = 0;
     pctx2.clearRect(0, 0, PW, PH);
-    document.getElementById('painttitle').textContent = key ? '🖌️ تحرير الزي' : '🖌️ ارسم زياً جديداً';
-    document.getElementById('paintsave').textContent = key ? '💾 حفظ التعديل' : '💾 حفظ ككائن جديد';
+    document.getElementById('painttitle').textContent =
+      editKind === 'backdrop' ? (key ? '🎨 تحرير الخلفية' : '🎨 ارسم خلفية جديدة')
+                              : (key ? '🖌️ تحرير الزي' : '🖌️ ارسم زياً جديداً');
+    document.getElementById('paintsave').textContent =
+      key ? '💾 حفظ التعديل' : (editKind === 'backdrop' ? '💾 حفظ كخلفية' : '💾 حفظ ككائن جديد');
     if (key && images[key]) {
       const im = images[key];
       const k = Math.min(PW / im.width, PH / im.height);
@@ -753,7 +883,21 @@
     const dataUrl = paintcv.toDataURL('image/png');
     const im = new Image();
     im.onload = function () {
-      if (editKey) {
+      if (editKind === 'backdrop') {
+        if (editKey) {
+          images[editKey] = im;
+          rt.imageData[editKey] = dataUrl;
+          setStatus('تم حفظ تعديل الخلفية');
+        } else {
+          drawCount++;
+          const key = 'img:خلفية مرسومة ' + drawCount;
+          images[key] = im;
+          rt.imageData[key] = dataUrl;
+          if (rt.backdrops.indexOf(key) < 0) rt.backdrops.push(key);
+          rt.backdrop = key;
+          setStatus('تمت إضافة الخلفية الجديدة');
+        }
+      } else if (editKey) {
         images[editKey] = im;
         rt.imageData[editKey] = dataUrl;
         setStatus('تم حفظ تعديل الزي');
@@ -973,6 +1117,124 @@
   document.getElementById('aboutbtn').addEventListener('click', function () {
     document.getElementById('about').style.display = 'flex';
   });
+
+  // ===== تسجيل الأصوات بالميكروفون =====
+  let mediaRec = null, recChunks = [], recStart = 0;
+  const recbtn = document.getElementById('recbtn');
+  function refreshRecList() {
+    const box = document.getElementById('reclist');
+    box.innerHTML = '';
+    const names = Object.keys(rt.soundsData);
+    if (!names.length) {
+      box.innerHTML = '<div class="mrow"><span>لا تسجيلات بعد. الأصوات الجاهزة تجدها في فئة الصوت.</span></div>';
+      return;
+    }
+    names.forEach(function (name) {
+      const row = document.createElement('div');
+      row.className = 'mrow';
+      const lbl = document.createElement('span');
+      lbl.textContent = '🎧 ' + name + ' (' + (rt.soundsData[name].dur || 0).toFixed(1) + ' ث)';
+      const play = document.createElement('button');
+      play.textContent = '▶ تشغيل';
+      play.addEventListener('click', function () { audio.playSound('rec:' + name); });
+      const del = document.createElement('button');
+      del.textContent = '🗑 حذف';
+      del.addEventListener('click', function () {
+        if (!confirm('احذف ' + name + '؟')) return;
+        delete rt.soundsData[name];
+        audio.removeRecording(name);
+        refreshRecList(); autosave();
+      });
+      row.appendChild(lbl); row.appendChild(play); row.appendChild(del);
+      box.appendChild(row);
+    });
+  }
+  function nextRecName() {
+    let i = 1;
+    while (rt.soundsData['تسجيل ' + i]) i++;
+    return 'تسجيل ' + i;
+  }
+  recbtn.addEventListener('click', function () {
+    if (mediaRec && mediaRec.state === 'recording') { try { mediaRec.stop(); } catch (e) {} return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setStatus('الميكروفون غير متاح في هذا المتصفح', false);
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      recChunks = [];
+      try { mediaRec = new MediaRecorder(stream); }
+      catch (e) { stream.getTracks().forEach(function (t) { t.stop(); }); setStatus('تعذر بدء التسجيل', false); return; }
+      mediaRec.ondataavailable = function (e) { if (e.data && e.data.size) recChunks.push(e.data); };
+      mediaRec.onstop = function () {
+        stream.getTracks().forEach(function (t) { t.stop(); });
+        recbtn.textContent = '🎙️ سجّل صوتاً جديداً';
+        recbtn.classList.remove('on');
+        const dur = Math.max(0.1, (Date.now() - recStart) / 1000);
+        const blob = new Blob(recChunks, { type: mediaRec.mimeType || 'audio/webm' });
+        const rd = new FileReader();
+        rd.onload = function () {
+          const name = nextRecName();
+          rt.soundsData[name] = { data: rd.result, dur: dur };
+          audio.addRecording(name, rd.result, dur, function (ok) {
+            if (!ok) setStatus('حُفظ التسجيل لكن تعذر فكّه للمعاينة الآن', false);
+          });
+          refreshRecList(); autosave();
+          setStatus('تم حفظ ' + name + ' — تجده في لبنات الصوت');
+        };
+        rd.readAsDataURL(blob);
+      };
+      recStart = Date.now();
+      try { mediaRec.start(); }
+      catch (e) { stream.getTracks().forEach(function (t) { t.stop(); }); setStatus('تعذر بدء التسجيل', false); return; }
+      recbtn.textContent = '⏹ أوقف التسجيل';
+      recbtn.classList.add('on');
+      setStatus('جارٍ التسجيل... انقر الزر نفسه للإيقاف');
+    }).catch(function () {
+      setStatus('رُفض إذن الميكروفون — لا يمكن التسجيل دونه', false);
+    });
+  });
+  document.getElementById('sndbtn').addEventListener('click', function () {
+    refreshRecList();
+  });
+
+  // ===== الجولة التعليمية =====
+  const TOUR = [
+    { sel: '.blocklyToolbox', t: 'هنا تجد كل اللبنات مرتبة في فئات ملونة. انقر أي فئة لتفتحها وترى لبناتها.' },
+    { sel: '#blocklyDiv', t: 'ساحة العمل: اسحب اللبنات إلى هنا وركّبها فوق بعضها مثل قطع الليغو لتبني برنامجك.' },
+    { sel: '#stagewrap', t: 'المسرح: هنا تتحرك الكائنات وتظهر نتيجة برنامجك. يمكنك سحب الكائن بإصبعك أو بالفأرة.' },
+    { sel: '#sprites', t: 'قائمة الكائنات: أضف كائنات جديدة بالزر +، أو ارسم زياً خاصاً بك بزر «ارسم زياً».' },
+    { sel: '#run', t: 'زر التشغيل يبدأ برنامجك (مثل العلم الأخضر)، وزر الإيقاف يوقف كل شيء.' },
+    { sel: '#examplesbtn', t: 'أمثلة جاهزة للتعلم: رسم بالقلم، فراشات بالنسخ، ولعبة كاملة بكرة ومضرب.' },
+    { sel: '#monbtn', t: 'العدادات: أظهر قيم المتغيرات والقوائم على المسرح وحرّكها حيث تريد.' },
+    { sel: '#sndbtn', t: 'الأصوات: سجّل صوتك بالميكروفون واستعمله في لبنات الصوت، أو استعمل الأصوات الجاهزة.' },
+    { sel: '#padbtn', t: 'على الهاتف أو اللوحي: زر 🎮 يُظهر أزرار لمس على المسرح تعمل مثل أسهم لوحة المفاتيح.' }
+  ];
+  let tourStep = -1;
+  function tourShow(i) {
+    const t = document.getElementById('tour');
+    const box = document.getElementById('tourbox');
+    if (i < 0 || i >= TOUR.length) { t.style.display = 'none'; tourStep = -1; return; }
+    tourStep = i;
+    t.style.display = 'block';
+    document.getElementById('tourtext').textContent = (i + 1) + ' / ' + TOUR.length + ' — ' + TOUR[i].t;
+    const el = document.querySelector(TOUR[i].sel);
+    const r = el ? el.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
+    let x = Math.max(8, Math.min(innerWidth - 316, r.left + r.width / 2 - 150));
+    let y = r.top + r.height + 10;
+    if (y + 120 > innerHeight) y = Math.max(8, r.top - 130);
+    box.style.left = x + 'px';
+    box.style.top = y + 'px';
+    document.getElementById('tournext').textContent = i === TOUR.length - 1 ? 'إنهاء ✔' : 'التالي ←';
+  }
+  document.getElementById('tourbtn').addEventListener('click', function () {
+    document.getElementById('about').style.display = 'none';
+    tourShow(0);
+  });
+  document.getElementById('tournext').addEventListener('click', function () { tourShow(tourStep + 1); });
+  document.getElementById('tourskip').addEventListener('click', function () { tourShow(-1); });
+  document.getElementById('tour').addEventListener('click', function (e) {
+    if (e.target === document.getElementById('tour')) tourShow(-1);
+  });
   document.getElementById('aboutclose').addEventListener('click', function () {
     document.getElementById('about').style.display = 'none';
   });
@@ -980,7 +1242,7 @@
   document.getElementById('redobtn').addEventListener('click', function () { ws.undo(true); });
   // إغلاق القوائم المنسدلة عند النقر خارجها
   document.addEventListener('click', function (e) {
-    [['examples', 'examplesbtn'], ['monpanel', 'monbtn']].forEach(function (pair) {
+    [['examples', 'examplesbtn'], ['monpanel', 'monbtn'], ['sndpanel', 'sndbtn']].forEach(function (pair) {
       const m = document.getElementById(pair[0]);
       if (m.style.display === 'block' && !m.contains(e.target) && e.target.id !== pair[1]) m.style.display = 'none';
     });

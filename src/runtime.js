@@ -85,6 +85,9 @@
       this.tickCount = 0;
       this.waitedTotal = 0; // للاختبارات
       this.tones = [];      // تسجيل النغمات في وضع الاختبار
+      this.volume = 100;    // شدة الصوت 0..100
+      this.soundsData = {}; // الأصوات المسجلة: الاسم -> {data: dataURL, dur: ثوانٍ}
+      this.onpad = null;    // ردّة تفعيل/إخفاء أزرار اللمس (يضبطها التطبيق)
       this.timerStart = now();
       this.input = opts.input || { mouseX: 0, mouseY: 0, keys: new Set() };
       this.audio = opts.audio || null;   // playTone(freq, secs)
@@ -354,6 +357,32 @@
       await this.wait(secs);
     }
 
+    // ---------- مكتبة الأصوات وشدة الصوت ----------
+    async playSound(name, wait) {
+      name = String(name || '');
+      const dur = (this.audio && this.audio.soundDuration) ? this.audio.soundDuration(name) : 0.3;
+      if (this.testMode) { this.tones.push(['sound', name, wait ? 'wait' : 'now']); if (wait) this.waitedTotal += dur; await this.tick(); return; }
+      if (this.audio && this.audio.playSound) { try { this.audio.playSound(name); } catch (e) { /* ignore */ } }
+      if (wait) await this.wait(Math.max(0.05, dur)); else await this.tick();
+    }
+    async stopSounds() {
+      if (this.audio && this.audio.stopAll) { try { this.audio.stopAll(); } catch (e) { /* ignore */ } }
+      await this.tick();
+    }
+    async setVolume(v) {
+      this.volume = Math.max(0, Math.min(100, num(v, 100)));
+      if (this.audio && this.audio.setVolume) { try { this.audio.setVolume(this.volume); } catch (e) { /* ignore */ } }
+      await this.tick();
+    }
+    async changeVolume(d) { await this.setVolume(this.volume + num(d, 0)); }
+    getVolume() { return this.volume; }
+
+    // ---------- أزرار اللمس ----------
+    async showPad(show) {
+      if (this.onpad) { try { this.onpad(!!show); } catch (e) { /* ignore */ } }
+      await this.tick();
+    }
+
     // ---------- الاستشعار ----------
     async ask(s, question) {
       let ans = '';
@@ -452,6 +481,8 @@
         monitors: Object.assign({}, this.monitors),
         monitorPos: JSON.parse(JSON.stringify(this.monitorPos)),
         imageData: Object.assign({}, this.imageData),
+        volume: this.volume,
+        soundsData: JSON.parse(JSON.stringify(this.soundsData)),
         sprites: this.sprites.filter(function (s) { return !s.isClone; }).map(function (s) {
           return {
             name: s.name, x: s.x, y: s.y, dir: s.dir, size: s.size,
@@ -472,6 +503,8 @@
       this.monitors = Object.assign({}, data.monitors || {});
       this.monitorPos = JSON.parse(JSON.stringify(data.monitorPos || {}));
       this.imageData = Object.assign({}, data.imageData || {});
+      this.volume = (data.volume === undefined) ? 100 : Math.max(0, Math.min(100, num(data.volume, 100)));
+      this.soundsData = JSON.parse(JSON.stringify(data.soundsData || {}));
       const self = this;
       (data.sprites || []).forEach(function (sd) { self.addSprite(sd); });
       this.changed();

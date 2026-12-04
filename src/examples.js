@@ -85,6 +85,7 @@
         blk('lb_change_y', null, { DY: num(-6) }),
         wrapDO(blk('lb_if', null, { COND: { block: blk('lb_touching', { TARGET: 'المضرب' }) } }),
           seq(
+            blk('lb_sound_play', { SND: 'coin' }),
             blk('lb_say_secs', null, { TEXT: txt('أحسنت! 🎉'), SECS: num(0.6) }),
             clone(resetBall)
           )),
@@ -93,7 +94,7 @@
       )));
   const catchGame = {
     title: '🏓 أمسك الكرة',
-    desc: 'لعبة كاملة: حرك المضرب بالفأرة وأمسك الكرة قبل أن تقع',
+    desc: 'لعبة كاملة بصوت: حرك المضرب بالفأرة وأمسك الكرة قبل أن تقع',
     rt: {
       backdrop: 'sky',
       sprites: [
