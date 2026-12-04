@@ -144,7 +144,11 @@
       const proms = this.emit('key:' + key);
       return proms.concat(this.emit('key:any'));
     }
-    clickSprite(id) { return this.emit('click:' + id); }
+    clickSprite(id) {
+      const s = this.sprites.find(function (x) { return x.id === id; }) || null;
+      const a = this.emit('click', s);
+      return a.concat(this.emit('click:' + id, s));
+    }
     // زر العلم الأخضر: يعيد الضبط ثم يشغّل كل معالجات "عند النقر على العلم"
     async greenFlag() {
       this.stopAll();
@@ -451,6 +455,7 @@
       return Math.round(Math.hypot(t[0] - s.x, t[1] - s.y) * 10) / 10;
     }
     timer() { return Math.round((now() - this.timerStart) / 100) / 10; }
+    loudness() { return this.loudnessFn ? Math.round(this.loudnessFn()) : 0; }
     currentNow(part) {
       const d = new Date();
       switch (part) {
@@ -469,6 +474,14 @@
       const keys = Object.keys(this.handlers);
       for (let i = 0; i < keys.length; i++) {
         const k = keys[i];
+        if (k.indexOf('when:loudness:') === 0) {
+          const thr2 = parseFloat(k.slice(14));
+          if (isNaN(thr2)) continue;
+          const lv = this.loudness();
+          if (lv > thr2 && !this._watcherFired[k]) { this._watcherFired[k] = true; this.emit(k); }
+          else if (lv <= thr2 && this._watcherFired[k]) { delete this._watcherFired[k]; }
+          continue;
+        }
         if (k.indexOf('when:timer:') !== 0) continue;
         const thr = parseFloat(k.slice(11));
         if (isNaN(thr)) continue;
@@ -599,6 +612,38 @@
       this.changed();
     }
   }
+
+  // حماية مركزية: لبنات تعمل على كائن محذوف تصبح بلا أثر (منطق سكراتش) بدل خطأ غامض
+  ['move', 'turnRight', 'turnLeft', 'pointDir', 'pointTowards', 'goTo', 'goToTarget', 'glide',
+   'changeX', 'changeY', 'setX', 'setY', 'bounce', 'setRotationStyle', 'show', 'hide',
+   'changeSize', 'setSize', 'setCostume', 'nextCostume', 'penDown', 'penUp', 'setPenColor',
+   'setPenHue', 'setPenRGB', 'setPenSize', 'stamp', 'changeEffect', 'setEffect', 'clearEffects',
+   'toLayer', 'createClone', 'deleteClone', 'setDragMode'].forEach(function (m) {
+    const orig = Runtime.prototype[m];
+    Runtime.prototype[m] = async function (s) {
+      if (!s) { await this.tick(); return; }
+      return orig.apply(this, arguments);
+    };
+  });
+  ['say', 'think', 'ask'].forEach(function (m) {
+    const orig = Runtime.prototype[m];
+    Runtime.prototype[m] = async function (s) {
+      if (!s) { await this.tick(); return m === 'ask' ? '' : undefined; }
+      return orig.apply(this, arguments);
+    };
+  });
+  ['touching', 'touchingColor', 'colorTouchingColor'].forEach(function (m) {
+    const orig = Runtime.prototype[m];
+    Runtime.prototype[m] = function (s) {
+      if (!s) return false;
+      return orig.apply(this, arguments);
+    };
+  });
+  const origDistance = Runtime.prototype.distanceTo;
+  Runtime.prototype.distanceTo = function (s) {
+    if (!s) return 0;
+    return origDistance.apply(this, arguments);
+  };
 
   return {
     Runtime: Runtime,

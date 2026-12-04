@@ -17,10 +17,11 @@
     if (inputs) b.inputs = inputs;
     return b;
   }
+  function tail(b) { let p = b; while (p.next && p.next.block) p = p.next.block; return p; }
   function seq() {
-    // يربط اللبنات بالتسلسل ويرجع الأولى
+    // يربط اللبنات (أو سلاسل جاهزة) بالتسلسل ويرجع الأولى — يربط من ذيل كل سلسلة
     const blocks = Array.prototype.slice.call(arguments);
-    for (let i = blocks.length - 2; i >= 0; i--) blocks[i].next = { block: blocks[i + 1] };
+    for (let i = blocks.length - 2; i >= 0; i--) tail(blocks[i]).next = { block: blocks[i + 1] };
     return blocks[0];
   }
   function wrapDO(b, inner) { b.inputs = b.inputs || {}; b.inputs.DO = { block: inner }; return b; }
@@ -209,9 +210,10 @@
 
   // ===== مثال 7: اقفز! (جاذبية بمتغير — فيزياء مبسطة) =====
   const VID = 'vjump';
-  function vget() { return { shadow: { type: 'variables_get', fields: { VAR: VID } } }; }
-  function vset(val) { return blk('variables_set', { VAR: VID }, { VALUE: val }); }
-  function vchange(delta) { return blk('math_change', { VAR: VID }, { DELTA: delta }); }
+  // Blockly 11 يتوقع حقول المتغيرات في JSON ككائن {id} لا نصاً — وإلا ينشئ متغيرات i/j/k منفصلة لكل لبنة
+  function vget() { return { shadow: { type: 'variables_get', fields: { VAR: { id: VID } } } }; }
+  function vset(val) { return blk('variables_set', { VAR: { id: VID } }, { VALUE: val }); }
+  function vchange(delta) { return blk('math_change', { VAR: { id: VID } }, { DELTA: delta }); }
   function cmpY(op, n) { return { shadow: { type: 'logic_compare', fields: { OP: op }, inputs: { A: { shadow: { type: 'lb_y' } }, B: num(n) } } }; }
   const jump = {
     title: '🦘 اقفز!',
@@ -245,5 +247,100 @@
   jump.ws.variables = [{ name: 'السرعة', id: VID }];
   jump.ws.blocks.blocks[0].x = 40; jump.ws.blocks.blocks[0].y = 40;
 
-  return [square, butterflies, catchGame, fireworks, stickWalk, drawKeys, jump];
+  // ===== مثال 8: متاهة الألوان (استشعار الألوان) =====
+  function penWall(x, y, deg, steps) {
+    return seq(
+      blk('lb_goto', null, { X: num(x), Y: num(y) }),
+      blk('lb_pen_down'),
+      blk('lb_point', null, { DEG: num(deg) }),
+      blk('lb_move', null, { STEPS: num(steps) }),
+      blk('lb_pen_up')
+    );
+  }
+  function mazeMove(key, deg) {
+    return keyIf(key, seq(
+      blk('lb_point', null, { DEG: num(deg) }),
+      blk('lb_move', null, { STEPS: num(6) })
+    ));
+  }
+  const maze = {
+    title: '🎨 متاهة الألوان',
+    desc: 'ارسم المتاهة بالقلم ثم قُد الكرة بالأسهم: الجدران السوداء تعيدك للبداية والدائرة الخضراء تفوز — يعلّم استشعار الألوان',
+    rt: { backdrop: 'white', sprites: [{ name: 'كرة 1', costumes: ['ball'], size: 35, x: -190, y: 120 }] },
+    ws: ws(
+      wrapDO(blk('lb_flag'),
+        seq(
+          blk('lb_clear'),
+          blk('lb_pen_color', { COLOR: '#000000' }),
+          blk('lb_pen_size', null, { SIZE: num(14) }),
+          penWall(-220, -150, 90, 440),
+          penWall(220, -150, 0, 300),
+          penWall(220, 150, -90, 440),
+          penWall(-220, 150, 180, 300),
+          penWall(-80, -150, 0, 190),
+          penWall(80, 150, 180, 190),
+          blk('lb_pen_color', { COLOR: '#22c55e' }),
+          blk('lb_pen_size', null, { SIZE: num(45) }),
+          blk('lb_goto', null, { X: num(170), Y: num(100) }),
+          blk('lb_pen_down'),
+          blk('lb_change_x', null, { DX: num(1) }),
+          blk('lb_change_x', null, { DX: num(-1) }),
+          blk('lb_pen_up'),
+          blk('lb_goto', null, { X: num(-190), Y: num(120) }),
+          wrapDO(blk('lb_forever'),
+          seq(
+            mazeMove('ArrowRight', 90),
+            mazeMove('ArrowLeft', -90),
+            mazeMove('ArrowUp', 0),
+            mazeMove('ArrowDown', 180),
+            wrapDO(blk('lb_if', null, { COND: { shadow: { type: 'lb_touching_color', fields: { COLOR: '#000000' } } } }),
+              blk('lb_goto', null, { X: num(-190), Y: num(120) })),
+            wrapDO(blk('lb_if', null, { COND: { shadow: { type: 'lb_touching_color', fields: { COLOR: '#22c55e' } } } }),
+              seq(
+                blk('lb_say_secs', null, { TEXT: txt('فزت! 🎉'), SECS: num(2) }),
+                blk('lb_stop', { WHAT: 'this' })
+              )),
+            blk('lb_wait', null, { SECS: { shadow: { type: 'math_number', fields: { NUM: 0.03 } } } })
+          ))
+        ))
+    )
+  };
+  maze.ws.blocks.blocks[0].x = 40; maze.ws.blocks.blocks[0].y = 40;
+
+  // ===== مثال 9: اصرخ لتقفز (مستشعر شدة الصوت) =====
+  const shout = {
+    title: '🎙️ اصرخ لتقفز!',
+    desc: 'مستشعر شدة الصوت: اصرخ في الميكروفون ليقفز ستيك مان — نفس جاذبية مثال «اقفز!» لكن القفز بصوتك',
+    rt: { backdrop: 'sky', vars: { vjump: 0 }, sprites: [{ name: 'ستيك مان 1', costumes: ['stickman1', 'stickman2', 'stickman3'], y: -120 }] },
+    ws: ws(
+      wrapDO(blk('lb_flag'),
+        seq(
+          vset(num(0)),
+          blk('lb_set_y', null, { Y: num(-120) }),
+          blk('lb_say_secs', null, { TEXT: txt('اصرخ لأقفز! 🎙️'), SECS: num(2) }),
+          wrapDO(blk('lb_forever'),
+            seq(
+              blk('lb_change_y', null, { DY: vget() }),
+              vchange(num(-1)),
+              wrapDO(blk('lb_if', null, { COND: cmpY('LT', -120) }),
+                seq(
+                  blk('lb_set_y', null, { Y: num(-120) }),
+                  vset(num(0))
+                )),
+              blk('lb_wait', null, { SECS: { shadow: { type: 'math_number', fields: { NUM: 0.02 } } } })
+            ))
+        )),
+      wrapDO(blk('lb_when_loudness', null, { LEVEL: num(30) }),
+        wrapDO(blk('lb_if', null, { COND: cmpY('LT', -118) }),
+          seq(
+            vset(num(14)),
+            blk('lb_sound_play', { SND: 'jump' })
+          )))
+    )
+  };
+  shout.ws.variables = [{ name: 'السرعة', id: VID }];
+  shout.ws.blocks.blocks[0].x = 40; shout.ws.blocks.blocks[0].y = 40;
+  shout.ws.blocks.blocks[1].x = 40; shout.ws.blocks.blocks[1].y = 430;
+
+  return [square, butterflies, catchGame, fireworks, stickWalk, drawKeys, jump, maze, shout];
 });

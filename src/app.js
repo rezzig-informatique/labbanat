@@ -314,9 +314,19 @@
     else if (rotStyle === 'leftright' && (dirDeg > 90 || dirDeg < -90)) c.scale(-1, 1);
     c.rotate(ang);
     if (costume.indexOf('img:') === 0) {
-      if (images[costume] && images[costume].complete) {
+      if (images[costume] && images[costume].complete && images[costume].naturalWidth) {
         const im = images[costume], k = (s * 2) / Math.max(im.width, im.height);
         c.drawImage(im, -im.width * k / 2, -im.height * k / 2, im.width * k, im.height * k);
+      } else {
+        // صورة تالفة أو لم تُحمّل بعد: عنصر نائب مرئي حتى لا يختفي الكائن من المسرح
+        c.fillStyle = '#cbd5e1';
+        c.fillRect(-s, -s, s * 2, s * 2);
+        c.strokeStyle = '#94a3b8';
+        c.strokeRect(-s, -s, s * 2, s * 2);
+        c.fillStyle = '#64748b';
+        c.font = 'bold ' + Math.round(s * 1.2) + 'px sans-serif';
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText('؟', 0, 0);
       }
     } else {
       const bmp = costumeBitmap(costume, s);
@@ -469,7 +479,11 @@
       if (s.visible && s.draggable !== false && Math.hypot(mx - s.x, my - s.y) <= s.radius() + 6) { dragSprite = s; dragMoved = false; break; }
     }
   });
-  window.addEventListener('pointerup', function () { input.mouseDown = false; setTimeout(function () { dragSprite = null; }, 0); });
+  window.addEventListener('pointerup', function () {
+    input.mouseDown = false;
+    if (dragSprite && dragMoved) autosave(); // احفظ موضع الكائن بعد السحب
+    setTimeout(function () { dragSprite = null; }, 0);
+  });
   canvas.addEventListener('click', function (e) {
     if (dragMoved) { dragMoved = false; return; }
     const r = canvas.getBoundingClientRect();
@@ -481,12 +495,17 @@
     }
     rt.sprites.forEach(function (s) { rt.emit('stageclick', s); });
   });
+  // تجاهل المفاتيح داخل حقول الإدخال (مربع الإجابة، تعديل العدادات، البحث...) — لا تُرسل للبرنامج
+  function typingTarget(t) {
+    return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+  }
   window.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey) {
       if (e.key === 's') { e.preventDefault(); document.getElementById('save').click(); }
       else if (e.key === 'o') { e.preventDefault(); document.getElementById('open').click(); }
       return;
     }
+    if (typingTarget(e.target)) return;
     input.keys.add(e.key === ' ' ? 'Space' : e.key);
     rt.emitKey(e.key === ' ' ? 'Space' : e.key);
   });
@@ -692,6 +711,21 @@
     };
     if (writeProjects(p)) { setStatus('حُفظ «' + name + '»'); refreshProjList(); }
   });
+  // 🌐 انشر كلعبة ويب: صفحة HTML مستقلة تلعب المشروع دون المحرر (فكرة عصرية تتجاوز سكراتش)
+  document.getElementById('projweb').addEventListener('click', function () {
+    const proj = { app: 'labbanat', version: 1, ws: Blockly.serialization.workspaces.save(ws), rt: rt.serialize() };
+    const json = JSON.stringify(proj).replace(/<\//g, '<\\/');
+    let html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    // أزل محتوى حاوية Blockly الحيّ (تُعاد حقنه عند التحميل) حتى لا تتضاعف اللبنات
+    html = html.replace(/<div id="blocklyDiv"[^>]*>[\s\S]*?<\/main>/, '<div id="blocklyDiv"></div></main>');
+    html = html.replace('window.__EMBEDDED_PROJECT__ = null;', 'window.__EMBEDDED_PROJECT__ = ' + json + ';');
+    const blob = new Blob([html], { type: 'text/html' });
+    const an = document.createElement('a');
+    an.href = URL.createObjectURL(blob);
+    an.download = 'لعبتي-لبنات.html';
+    an.click();
+    setStatus('صُدّرت لعبتك كصفحة ويب 🌐 — افتحها في أي متصفح');
+  });
   document.getElementById('projbtn').addEventListener('click', function () {
     refreshProjList();
     const panel = document.getElementById('projpanel');
@@ -735,7 +769,7 @@
     statusEl.textContent = t;
     statusEl.style.color = ok === false ? '#dc2626' : '#475569';
   }
-  const HATS = ['lb_flag', 'lb_key', 'lb_click', 'lb_stage_click', 'lb_recv', 'lb_backdrop_event', 'lb_clone_start', 'lb_when_timer'];
+  const HATS = ['lb_flag', 'lb_key', 'lb_click', 'lb_stage_click', 'lb_recv', 'lb_backdrop_event', 'lb_clone_start', 'lb_when_timer', 'lb_when_loudness'];
   function currentCode() {
     jg.init(ws);
     let code = '';
@@ -755,6 +789,7 @@
     penDirty = true;
     const code = currentCode();
     document.getElementById('codetxt').textContent = code;
+    document.getElementById('loudmeter').style.display = code.indexOf('loudness') >= 0 ? 'flex' : 'none';
     try {
       const fn = new AsyncFn('__rt', code + '\nreturn __rt;');
       const r = await fn(rt);
@@ -805,7 +840,7 @@
       del.className = 'del'; del.textContent = '×'; del.title = 'حذف الكائن';
       del.addEventListener('click', function () {
         if (rt.sprites.length <= 1) { setStatus('لا يمكن حذف آخر كائن', false); return; }
-        rt.removeSprite(s.id); refreshSprites(); draw();
+        rt.removeSprite(s.id); refreshSprites(); draw(); autosave();
       });
       d.appendChild(cv); d.appendChild(lbl); d.appendChild(del);
       d.addEventListener('click', function () {
@@ -829,7 +864,7 @@
       b.appendChild(cv); b.appendChild(sp);
       b.addEventListener('click', function () {
         rt.addSprite({ costumes: id === 'stickman' ? ['stickman1', 'stickman2', 'stickman3'] : [id], name: COSTUME_NAMES[id] + ' ' + (rt.sprites.length + 1) });
-        menu.style.display = 'none'; refreshSprites(); draw();
+        menu.style.display = 'none'; refreshSprites(); draw(); autosave();
       });
       menu.appendChild(b);
     });
@@ -851,7 +886,7 @@
         rt.imageData[key] = rd.result; // تُحفظ الصورة مع المشروع
         rt.addSprite({ costumes: [key], name: f.name.replace(/\.\w+$/, '') });
         document.getElementById('costumes').style.display = 'none';
-        refreshSprites(); draw();
+        refreshSprites(); draw(); autosave();
       };
       im.src = rd.result;
     };
@@ -981,7 +1016,7 @@
       const s = selectedSprite();
       if (!s) return;
       fn(s, e.target);
-      draw(); refreshSprites();
+      rt.changed(); draw(); refreshSprites(); autosave();
     });
   }
   bindProp('pname', function (s, el) { s.name = el.value || s.name; });
@@ -996,7 +1031,7 @@
       const s = selectedSprite();
       if (!s) return;
       s.rotationStyle = pair[1];
-      draw();
+      rt.changed(); draw(); autosave();
       setStatus('نمط الدوران: ' + { all: 'حر', leftright: 'يمين/يسار', none: 'بلا دوران' }[pair[1]]);
     });
   });
@@ -1004,7 +1039,7 @@
     const s = selectedSprite();
     if (!s) return;
     s.costumeIndex = parseInt(e.target.value, 10) || 0;
-    draw(); refreshSprites(); showProps();
+    rt.changed(); draw(); refreshSprites(); showProps(); autosave();
   });
   document.getElementById('pedit').addEventListener('click', function () {
     const s = selectedSprite();
@@ -1017,7 +1052,7 @@
     const c = rt.addSprite({ name: s.name + ' نسخة', x: s.x + 30, y: s.y - 30, dir: s.dir, size: s.size, costumes: s.costumes.slice() });
     c.costumeIndex = s.costumeIndex;
     selectedId = c.id;
-    refreshSprites(); showProps(); draw();
+    refreshSprites(); showProps(); draw(); autosave();
   });
 
   // ===== تصدير واستيراد الكائنات =====
@@ -1045,39 +1080,73 @@
   impfile.type = 'file'; impfile.accept = '.json,application/json'; impfile.style.display = 'none';
   document.body.appendChild(impfile);
   document.getElementById('pimp').addEventListener('click', function () { impfile.click(); });
+  function importSpriteData(data) {
+    if (!data || data.labbanatSprite !== 1 || !Array.isArray(data.costumes) || !data.costumes.length) {
+      throw new Error('bad');
+    }
+    // أعد بناء الصور المضمّنة
+    Object.keys(data.imageData || {}).forEach(function (key) {
+      rt.imageData[key] = data.imageData[key];
+      const im = new Image();
+      im.onload = function () { images[key] = im; draw(); };
+      im.src = data.imageData[key];
+    });
+    const sp = rt.addSprite({
+      name: data.name || 'كائن مستورد', x: data.x || 0, y: data.y || 0,
+      dir: data.dir === undefined ? 90 : data.dir, size: data.size || 100,
+      visible: data.visible !== false, costumes: data.costumes.slice()
+    });
+    sp.costumeIndex = Math.min(data.costumeIndex || 0, data.costumes.length - 1);
+    if (data.rotationStyle) sp.rotationStyle = data.rotationStyle;
+    selectedId = sp.id;
+    refreshSprites(); showProps(); draw(); autosave();
+    setStatus('استُورد ' + sp.name);
+  }
   impfile.addEventListener('change', function (e) {
     const f = e.target.files[0];
     if (!f) return;
     const rd = new FileReader();
     rd.onload = function () {
       try {
-        const data = JSON.parse(rd.result);
-        if (!data || data.labbanatSprite !== 1 || !Array.isArray(data.costumes) || !data.costumes.length) {
-          throw new Error('bad');
-        }
-        // أعد بناء الصور المضمّنة
-        Object.keys(data.imageData || {}).forEach(function (key) {
-          rt.imageData[key] = data.imageData[key];
-          const im = new Image();
-          im.onload = function () { images[key] = im; draw(); };
-          im.src = data.imageData[key];
-        });
-        const sp = rt.addSprite({
-          name: data.name || 'كائن مستورد', x: data.x || 0, y: data.y || 0,
-          dir: data.dir === undefined ? 90 : data.dir, size: data.size || 100,
-          visible: data.visible !== false, costumes: data.costumes.slice()
-        });
-        sp.costumeIndex = Math.min(data.costumeIndex || 0, data.costumes.length - 1);
-        if (data.rotationStyle) sp.rotationStyle = data.rotationStyle;
-        selectedId = sp.id;
-        refreshSprites(); showProps(); draw(); autosave();
-        setStatus('استُورد ' + sp.name);
+        importSpriteData(JSON.parse(rd.result));
       } catch (err) {
         setStatus('ملف الكائن غير صالح', false);
       }
     };
     rd.readAsText(f);
     e.target.value = '';
+  });
+
+  // ===== فتح بالسحب والإفلات: أسقط ملف مشروع أو كائن في أي مكان بالنافذة =====
+  let dragDepth = 0;
+  window.addEventListener('dragenter', function (e) {
+    if (!e.dataTransfer || !e.dataTransfer.types || e.dataTransfer.types.indexOf('Files') < 0) return;
+    dragDepth++;
+    document.body.classList.add('dropzone');
+    e.preventDefault();
+  });
+  window.addEventListener('dragover', function (e) {
+    if (document.body.classList.contains('dropzone')) e.preventDefault();
+  });
+  window.addEventListener('dragleave', function () {
+    if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove('dropzone'); }
+  });
+  window.addEventListener('drop', function (e) {
+    if (!document.body.classList.contains('dropzone')) return;
+    e.preventDefault();
+    dragDepth = 0;
+    document.body.classList.remove('dropzone');
+    const f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (!f) return;
+    f.text().then(function (txt) {
+      let data;
+      try { data = JSON.parse(txt); } catch (err) { setStatus('الملف المُسقط ليس JSON صالحاً', false); return; }
+      try {
+        if (data && data.app === 'labbanat' && data.ws) { loadProject(data); setStatus('تم فتح المشروع بالإفلات 📂'); }
+        else if (data && data.labbanatSprite === 1) { importSpriteData(data); }
+        else setStatus('الملف ليس مشروع لبنات ولا كائناً', false);
+      } catch (err2) { setStatus('تعذر فتح الملف المُسقط', false); }
+    }).catch(function () { setStatus('تعذر قراءة الملف المُسقط', false); });
   });
 
   // ===== محرر الرسم (ارسم زياً) =====
@@ -1262,7 +1331,7 @@
       }
       document.getElementById('paint').style.display = 'none';
       pctx2.clearRect(0, 0, PW, PH);
-      refreshSprites(); showProps(); draw();
+      refreshSprites(); showProps(); draw(); autosave();
     };
     im.src = dataUrl;
   });
@@ -1284,7 +1353,7 @@
         rt.imageData[key] = rd.result;
         if (rt.backdrops.indexOf(key) < 0) rt.backdrops.push(key);
         rt.backdrop = key;
-        draw();
+        draw(); autosave();
       };
       im.src = rd.result;
     };
@@ -1342,6 +1411,12 @@
     });
     Object.keys(rt.monitors).forEach(function (id) {
       if (!rt.monitors[id]) return;
+      // عداد يتيم: متغيره حُذف من مساحة العمل — أزل العداد تلقائياً (وإلا علق على المسرح بلا طريقة لإزالته)
+      if (!SPR_MON[id] && !allVarModels().some(function (v) { return v.getId() === id; })) {
+        delete rt.monitors[id];
+        if (monEls[id]) { monEls[id].el.remove(); delete monEls[id]; }
+        return;
+      }
       let rec = monEls[id];
       if (!rec) {
         const el = document.createElement('div');
@@ -1797,8 +1872,53 @@
     });
   });
 
-  // استعادة آخر عمل
+  // 🎙️ مستشعر شدة الصوت: يبدأ الميكروفون عند أول استعمال فقط (خصوصية وبطارية)
+  let micAnalyser = null, micData = null, micLevel = 0, micStarting = false;
+  function ensureMicLoudness() {
+    if (micAnalyser || micStarting) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    micStarting = true;
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        const mctx = new Ctx();
+        const src = mctx.createMediaStreamSource(stream);
+        micAnalyser = mctx.createAnalyser();
+        micAnalyser.fftSize = 512;
+        micData = new Uint8Array(micAnalyser.fftSize);
+        src.connect(micAnalyser);
+        (function poll() {
+          if (!micAnalyser) return;
+          micAnalyser.getByteTimeDomainData(micData);
+          let sum = 0;
+          for (let i = 0; i < micData.length; i++) { const d = (micData[i] - 128) / 128; sum += d * d; }
+          micLevel = Math.min(100, Math.round(Math.sqrt(sum / micData.length) * 200));
+          requestAnimationFrame(poll);
+        })();
+      } catch (e) { micStarting = false; }
+    }).catch(function () { micStarting = false; });
+  }
+  rt.loudnessFn = function () { ensureMicLoudness(); return micLevel; };
+  // عداد شدة الصوت المرئي على المسرح — يُظهر القيمة الحية كل 150ms
+  setInterval(function () {
+    const meter = document.getElementById('loudmeter');
+    if (!meter || meter.style.display === 'none') return;
+    const lv = rt.loudness();
+    document.getElementById('lfill').style.width = lv + '%';
+    document.getElementById('lfill').style.background = 'hsl(' + Math.max(0, 120 - lv * 1.2) + ' 80% 45%)';
+    document.getElementById('lnum').textContent = lv;
+  }, 150);
+
+  // استعادة آخر عمل (أو المشروع المضمّن في وضع اللاعب)
   (function restore() {
+    if (window.__EMBEDDED_PROJECT__ && window.__EMBEDDED_PROJECT__.ws) {
+      document.body.classList.add('player');
+      try { loadProject(window.__EMBEDDED_PROJECT__); } catch (e) { console.error(e); }
+      refreshSprites(); draw();
+      setStatus('صُنعت بلبنات 🧱');
+      setTimeout(function () { run(); }, 500);
+      return;
+    }
     let data = null;
     try { data = JSON.parse(localStorage.getItem('labbanat') || 'null'); } catch (e) {}
     if (!data || !data.ws) {

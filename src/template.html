@@ -22,6 +22,9 @@
   #stagewrap:fullscreen #stage { width: min(100vw, calc(100vh * 4 / 3)); height: auto; }
   #stage { width: 480px; height: 360px; border-radius: 10px; border: 2px solid #94a3b8; background: #fff; display: block; touch-action: none; }
   #stagectl { position: absolute; top: 6px; right: 6px; display: flex; gap: 6px; z-index: 5; }
+  #loudmeter { position: absolute; top: 10px; left: 10px; z-index: 5; display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,.85); border-radius: 20px; padding: 4px 10px; font-size: 13px; font-weight: bold; color: #334155; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+  #loudmeter .lbar { width: 90px; height: 10px; background: #e2e8f0; border-radius: 5px; overflow: hidden; }
+  #lfill { height: 100%; width: 0; background: #22c55e; border-radius: 5px; transition: width .12s; }
   #stagectl button { width: 34px; height: 34px; border-radius: 50%; border: 0; font-size: 16px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
   #stageflag { background: #16a34a; color: #fff; }
   #stagestop { background: #dc2626; color: #fff; }
@@ -100,6 +103,13 @@
   #monpanel .mrow:hover { background: #f1f5f9; border-radius: 6px; }
   #monpanel .empty { color: #94a3b8; font-size: 12px; padding: 6px; }
   #blocklyDiv { flex: 1; min-width: 0; }
+  /* وضع اللاعب (صفحة لعبة مُصدّرة): أخفِ المحرر وأظهر المسرح فقط */
+  body.player #blocklyDiv, body.player #props, body.player #sprites, body.player .dropdown, body.player #codepanel { display: none !important; }
+  body.player header button, body.player header .spd, body.player header #searchwrap, body.player header #status { display: none !important; }
+  body.player #side { flex: 1; align-items: center; border: 0; background: #f1f5f9; }
+  body.player #stagewrap { margin-top: 10px; }
+  /* سحب وإفلات الملفات */
+  body.dropzone::after { content: '📂 أفلت الملف هنا لفتحه'; position: fixed; inset: 12px; z-index: 999; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: bold; color: #1d4ed8; background: rgba(219,234,254,.85); border: 3px dashed #3b82f6; border-radius: 16px; pointer-events: none; }
   #codepanel { position: fixed; bottom: 0; left: 0; width: 46%; height: 38%; background: #0f172a; color: #a5f3fc; display: none; flex-direction: column; z-index: 50; border-top: 3px solid #6366f1; }
   #codepanel header2 { color: #fff; padding: 6px 10px; font-size: 13px; background: #1e293b; display: block; }
   #codetxt { flex: 1; overflow: auto; padding: 10px; font-family: Consolas, monospace; font-size: 12px; direction: ltr; text-align: left; white-space: pre; }
@@ -184,6 +194,7 @@
   <div id="side">
     <div id="stagewrap">
       <canvas id="stage" width="480" height="360"></canvas>
+      <div id="loudmeter" style="display:none" title="شدة الصوت الحالية">🎙️ <div class="lbar"><div id="lfill"></div></div><span id="lnum">0</span></div>
       <div id="stagectl"><button id="stageflag" title="تشغيل">🚩</button><button id="stagestop" title="إيقاف">⏹</button><button id="padbtn" title="أزرار اللمس">🎮</button><button id="bdsbtn" title="تبديل الخلفية">🖼️</button><button id="gridbtn" title="شبكة الإحداثيات">📐</button><button id="shotbtn" title="حفظ صورة المسرح">📷</button></div>
       <div id="bdswitch"></div>
       <div id="gamepad">
@@ -227,6 +238,7 @@
     <div id="projpanel" class="dropdown">
       <div class="dhead">🗂️ مشاريعي المحفوظة على هذا الجهاز:</div>
       <div class="prow"><input id="projname" placeholder="اسم المشروع"><button id="projsave">💾 احفظ</button></div>
+      <button id="projweb" title="صدّر مشروعك كصفحة ويب مستقلة تعمل دون إنترنت">🌐 انشر كلعبة ويب</button>
       <div id="projlist"></div>
     </div>
     <div id="sndpanel" class="dropdown">
@@ -282,6 +294,7 @@
 <script>/*__RUNTIME__*/</script>
 <script>/*__BLOCKS__*/</script>
 <script>/*__EXAMPLES__*/</script>
+<script>window.__EMBEDDED_PROJECT__ = null;</script>
 <script>/*__APP__*/</script>
 </body>
 </html>
