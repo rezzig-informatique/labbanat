@@ -159,6 +159,75 @@ async function main() {
     ok(rt.tones.length === 2 && rt.tones[0][0] === 440 && rt.tones[1][0] === 'drum:boom', 'tones recorded in test mode');
   }
 
+  // المؤثرات
+  {
+    const rt = new RT.Runtime({ testMode: true });
+    const s = rt.addSprite({});
+    await rt.changeEffect(s, 'color', 90);
+    ok(s.effects.color === 90, 'changeEffect color +90');
+    await rt.changeEffect(s, 'color', 300);
+    ok(s.effects.color === 30, 'color effect wraps at 360');
+    await rt.setEffect(s, 'ghost', 150);
+    ok(s.effects.ghost === 100, 'ghost clamps at 100');
+    await rt.clearEffects(s);
+    ok(s.effects.color === 0 && s.effects.ghost === 0, 'clearEffects resets');
+  }
+
+  // الطبقات
+  {
+    const rt = new RT.Runtime({ testMode: true });
+    const a = rt.addSprite({ name: 'a' });
+    const b = rt.addSprite({ name: 'b' });
+    const c = rt.addSprite({ name: 'c' });
+    await rt.toLayer(a, 'front');
+    ok(rt.sprites[2] === a, 'toFront moves sprite to end (top)');
+    await rt.toLayer(c, 'back');
+    ok(rt.sprites[0] === c, 'toBack moves sprite to start (bottom)');
+  }
+
+  // النسخ
+  {
+    const rt = new RT.Runtime({ testMode: true });
+    const s = rt.addSprite({ name: 'بطل', x: 5, y: 6, costumes: ['star'], size: 80 });
+    let cloneRan = 0;
+    let cloneSprite = null;
+    rt.on('clone', async (c) => { cloneRan++; cloneSprite = c; });
+    await rt.createClone(s, 'myself');
+    await new Promise(r => setTimeout(r, 10));
+    ok(cloneRan === 1, 'clone event fired');
+    ok(cloneSprite && cloneSprite.isClone && cloneSprite.x === 5 && cloneSprite.costume === 'star' && cloneSprite.size === 80,
+      'clone copies state and is marked');
+    ok(rt.sprites.length === 2, 'clone added to stage');
+    let stopped = false;
+    try { await rt.deleteClone(cloneSprite); } catch (e) { stopped = !!e.isStop; }
+    ok(stopped && rt.sprites.length === 1, 'deleteClone removes clone and stops its script');
+    // greenFlag يمسح النسخ
+    await rt.createClone(s, 'myself');
+    await rt.greenFlag();
+    ok(rt.sprites.every(x => !x.isClone), 'greenFlag removes all clones');
+  }
+
+  // حدث الخلفية
+  {
+    const rt = new RT.Runtime({ testMode: true });
+    let hit = 0;
+    rt.on('backdrop:night', async () => { hit++; });
+    await rt.setBackdrop('night');
+    await new Promise(r => setTimeout(r, 10));
+    ok(hit === 1 && rt.backdrop === 'night', 'backdrop-change event fires');
+    await rt.nextBackdrop();
+    ok(rt.backdrop !== 'night', 'nextBackdrop cycles');
+  }
+
+  // الآلات الموسيقية
+  {
+    const rt = new RT.Runtime({ testMode: true });
+    await rt.playTone(440, 0.5, 'sawtooth');
+    ok(rt.tones[0][2] === 'sawtooth', 'instrument recorded');
+    await rt.playTone(440, 0.5, 'bogus');
+    ok(rt.tones[1][2] === 'sine', 'bogus instrument falls back to sine');
+  }
+
   console.log('\nنجحت كل الاختبارات: ' + passed + '/' + passed);
 }
 

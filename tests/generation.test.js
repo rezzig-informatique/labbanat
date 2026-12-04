@@ -127,6 +127,21 @@ async function main() {
     ok(rt2.penStrokes.length === 1 && rt2.penStrokes[0].points.length >= 5, 'square drawn as one stroke with corners');
   }
 
+  code = await gen([{ type: 'lb_clone', fields: { TARGET: 'myself' } }]);
+  ok(code.indexOf('await __rt.createClone(__s, "myself")') >= 0, 'clone block');
+  code = await gen([{ type: 'lb_clone_start' }]);
+  ok(code.indexOf("__rt.on('clone', async function(__s)") >= 0, 'clone-start hat');
+  code = await gen([{ type: 'lb_delete_clone' }]);
+  ok(code.indexOf('await __rt.deleteClone(__s)') >= 0, 'delete-clone block');
+  code = await gen([{ type: 'lb_effect_change', fields: { FX: 'color' }, numInputs: { D: 25 } }]);
+  ok(code.indexOf('await __rt.changeEffect(__s, "color", 25)') >= 0, 'effect-change block');
+  code = await gen([{ type: 'lb_layer', fields: { WHERE: 'front' } }]);
+  ok(code.indexOf('await __rt.toLayer(__s, "front")') >= 0, 'layer block');
+  code = await gen([{ type: 'lb_backdrop_event', fields: { BACKDROP: 'night' } }]);
+  ok(code.indexOf('backdrop:night') >= 0 && code.indexOf('__rt.on(') >= 0, 'backdrop-event hat');
+  code = await gen([{ type: 'lb_tone', fields: { INST: 'triangle' }, numInputs: { FREQ: 440, SECS: 1 } }]);
+  ok(code.indexOf('await __rt.playTone(440, 1, "triangle")') >= 0, 'tone block with instrument');
+
   Blockly.Events.enable();
   console.log('\nنجحت كل الاختبارات: ' + passed + '/' + passed);
 }
