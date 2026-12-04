@@ -7,7 +7,7 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: Tahoma, 'Segoe UI', Arial, sans-serif; background: #f1f5f9; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
-  header { background: linear-gradient(90deg, #0ea5e9, #6366f1); color: #fff; padding: 6px 14px; display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+  header { background: linear-gradient(90deg, #0ea5e9, #6366f1); color: #fff; padding: 6px 14px; display: flex; align-items: center; gap: 8px; flex: 0 0 auto; flex-wrap: wrap; }
   header h1 { font-size: 20px; margin-left: 10px; }
   header .sub { font-size: 11px; opacity: .85; }
   header button { border: 0; border-radius: 8px; padding: 6px 12px; font-family: inherit; font-size: 13px; cursor: pointer; background: rgba(255,255,255,.18); color: #fff; }
@@ -17,9 +17,26 @@
   .spd { display: flex; align-items: center; gap: 4px; font-size: 11px; }
   main { flex: 1; display: flex; min-height: 0; }
   #side { flex: 0 0 500px; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: #e2e8f0; border-left: 1px solid #cbd5e1; overflow-y: auto; }
-  #stagewrap { position: relative; }
-  #stage { width: 480px; height: 360px; border-radius: 10px; border: 2px solid #94a3b8; background: #fff; display: block; }
-  #askbox { position: absolute; bottom: 8px; right: 8px; left: 8px; display: none; gap: 6px; background: #fff; border: 2px solid #6366f1; border-radius: 10px; padding: 8px; align-items: center; }
+  #stagewrap { position: relative; width: 480px; }
+  #stagewrap:fullscreen { width: 100%; background: #0f172a; display: flex; align-items: center; justify-content: center; }
+  #stagewrap:fullscreen #stage { width: min(100vw, calc(100vh * 4 / 3)); height: auto; }
+  #stage { width: 480px; height: 360px; border-radius: 10px; border: 2px solid #94a3b8; background: #fff; display: block; touch-action: none; }
+  #stagectl { position: absolute; top: 6px; right: 6px; display: flex; gap: 6px; z-index: 5; }
+  #stagectl button { width: 34px; height: 34px; border-radius: 50%; border: 0; font-size: 16px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+  #stageflag { background: #16a34a; color: #fff; }
+  #stagestop { background: #dc2626; color: #fff; }
+  #monitors { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+  .mon { position: absolute; pointer-events: auto; cursor: grab; user-select: none; direction: rtl; }
+  .monvar { background: #f59e0b; color: #fff; border-radius: 6px; padding: 3px 8px; font-size: 12px; display: flex; gap: 6px; align-items: center; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+  .monvar b { font-weight: normal; opacity: .9; }
+  .monvar .mv { background: #fff; color: #0f172a; border-radius: 4px; padding: 1px 8px; min-width: 42px; text-align: center; cursor: text; }
+  .monlist { background: #fff; border: 2px solid #f59e0b; border-radius: 8px; width: 190px; font-size: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.25); overflow: hidden; }
+  .monlist .mt { background: #f59e0b; color: #fff; padding: 3px 8px; font-size: 12px; }
+  .monlist .mi { display: flex; gap: 6px; padding: 2px 8px; border-bottom: 1px solid #fde68a; }
+  .monlist .mi span:first-child { color: #94a3b8; min-width: 20px; text-align: left; }
+  .monlist .mitems { max-height: 110px; overflow-y: auto; }
+  .monlist .mfoot { padding: 2px 8px; color: #64748b; font-size: 11px; background: #fffbeb; }
+  #askbox { position: absolute; bottom: 8px; right: 8px; left: 8px; display: none; gap: 6px; background: #fff; border: 2px solid #6366f1; border-radius: 10px; padding: 8px; align-items: center; z-index: 6; }
   #askq { font-size: 13px; color: #1e293b; flex: 1; }
   #askin { border: 1px solid #94a3b8; border-radius: 6px; padding: 5px 8px; font-family: inherit; width: 140px; }
   #askok { background: #6366f1; color: #fff; border: 0; border-radius: 6px; padding: 5px 12px; cursor: pointer; }
@@ -33,6 +50,14 @@
   #costumes { display: none; position: absolute; z-index: 30; background: #fff; border: 1px solid #94a3b8; border-radius: 12px; padding: 10px; grid-template-columns: repeat(4, 1fr); gap: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
   #costumes button { border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; cursor: pointer; display: flex; flex-direction: column; align-items: center; padding: 6px; font-family: inherit; font-size: 11px; }
   #costumes button:hover { border-color: #6366f1; background: #eef2ff; }
+  .dropdown { display: none; position: absolute; z-index: 40; background: #fff; border: 1px solid #94a3b8; border-radius: 12px; padding: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.2); min-width: 240px; }
+  .dropdown .dhead { font-size: 13px; color: #334155; padding: 2px 4px 8px; }
+  #examples .ex { display: block; width: 100%; text-align: right; border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; cursor: pointer; font-family: inherit; font-size: 13px; }
+  #examples .ex:hover { border-color: #6366f1; background: #eef2ff; }
+  #examples .ex small { display: block; color: #64748b; font-size: 11px; margin-top: 2px; }
+  #monpanel .mrow { display: flex; align-items: center; gap: 6px; padding: 4px 6px; font-size: 13px; color: #1e293b; }
+  #monpanel .mrow:hover { background: #f1f5f9; border-radius: 6px; }
+  #monpanel .empty { color: #94a3b8; font-size: 12px; padding: 6px; }
   #blocklyDiv { flex: 1; min-width: 0; }
   #codepanel { position: fixed; bottom: 0; left: 0; width: 46%; height: 38%; background: #0f172a; color: #a5f3fc; display: none; flex-direction: column; z-index: 50; border-top: 3px solid #6366f1; }
   #codepanel header2 { color: #fff; padding: 6px 10px; font-size: 13px; background: #1e293b; display: block; }
@@ -43,18 +68,50 @@
   #props input { width: 62px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 3px 6px; font-family: inherit; }
   #props input[type=checkbox] { width: auto; }
   #props #pname { width: 100px; }
+  #props select { border: 1px solid #cbd5e1; border-radius: 6px; padding: 3px 6px; font-family: inherit; max-width: 120px; }
   #props button { background: #6366f1; color: #fff; border: 0; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-family: inherit; }
   #paint { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.55); z-index: 100; align-items: center; justify-content: center; }
-  #paintin { background: #fff; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  #paintin { background: #fff; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; align-items: center; max-height: 92vh; overflow: auto; }
   #painthead { display: flex; justify-content: space-between; align-items: center; font-size: 15px; }
   #painthead button { border: 0; background: #ef4444; color: #fff; border-radius: 50%; width: 26px; height: 26px; cursor: pointer; }
   #paintcv { border: 2px solid #94a3b8; border-radius: 8px; background: #fff; cursor: crosshair; touch-action: none; }
   #painttools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; }
-  #pal { display: flex; gap: 4px; }
+  #ptools { display: flex; gap: 4px; }
+  .ptool { border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px; padding: 5px 9px; cursor: pointer; font-family: inherit; font-size: 12px; }
+  .ptool.sel { background: #6366f1; color: #fff; border-color: #6366f1; }
+  #pal { display: flex; gap: 4px; align-items: center; }
   .sw { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #cbd5e1; cursor: pointer; }
   .sw.sel { border-color: #0f172a; }
-  #painttools button { border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px; padding: 5px 10px; cursor: pointer; font-family: inherit; }
+  #pcolor { width: 26px; height: 26px; border: 2px solid #cbd5e1; border-radius: 6px; padding: 0; cursor: pointer; background: none; }
+  #painttools button.act { border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px; padding: 5px 10px; cursor: pointer; font-family: inherit; }
   #paintsave { background: #16a34a; color: #fff; border: 0; }
+  #about { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.55); z-index: 110; align-items: center; justify-content: center; }
+  #aboutin { background: #fff; border-radius: 14px; padding: 20px 24px; max-width: 420px; font-size: 13px; color: #334155; line-height: 1.9; }
+  #aboutin h2 { color: #0f172a; margin-bottom: 6px; }
+  #aboutin .ver { color: #6366f1; font-size: 12px; }
+  #aboutin button { background: #6366f1; color: #fff; border: 0; border-radius: 8px; padding: 6px 16px; cursor: pointer; font-family: inherit; margin-top: 10px; }
+
+  /* ===== لمس وشاشات صغيرة (أندرويد) ===== */
+  @media (hover: none) {
+    .spr .del { display: block; } /* لا hover على اللمس: أظهر زر الحذف دائماً */
+    header button { min-height: 38px; min-width: 38px; }
+    #stagectl button { width: 40px; height: 40px; font-size: 18px; }
+    .ptool { padding: 8px 12px; }
+    #painttools button.act { padding: 8px 12px; }
+    .sw { width: 26px; height: 26px; }
+  }
+  @media (max-width: 980px) {
+    main { flex-direction: column; overflow-y: auto; }
+    #side { flex: 0 0 auto; width: 100%; border-left: 0; border-bottom: 1px solid #cbd5e1; overflow-y: visible; }
+    #blocklyDiv { min-height: 65vh; }
+    #codepanel { width: 100%; height: 45%; }
+  }
+  @media (max-width: 520px) {
+    #stagewrap { width: 100%; }
+    #stage { width: 100%; height: auto; }
+    header { gap: 5px; padding: 6px 8px; }
+    header .sub { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -68,14 +125,22 @@
   <button id="save">💾 حفظ المشروع</button>
   <button id="open">📂 فتح</button>
   <button id="new">✨ جديد</button>
+  <button id="examplesbtn">📚 أمثلة</button>
+  <button id="monbtn">📟 العدادات</button>
   <button id="paintbtn">🖌️ ارسم زياً</button>
   <button id="bgbtn">🖼️ خلفية من صورة</button>
+  <button id="undobtn" title="تراجع">↶</button>
+  <button id="redobtn" title="إعادة">↷</button>
+  <button id="fsbtn" title="ملء الشاشة">⛶</button>
+  <button id="aboutbtn" title="حول">ℹ️</button>
   <span id="status"></span>
 </header>
 <main>
   <div id="side">
     <div id="stagewrap">
       <canvas id="stage" width="480" height="360"></canvas>
+      <div id="stagectl"><button id="stageflag" title="تشغيل">🚩</button><button id="stagestop" title="إيقاف">⏹</button></div>
+      <div id="monitors"></div>
       <div id="askbox"><span id="askq"></span><input id="askin"><button id="askok">✔</button></div>
     </div>
     <div id="sprites">
@@ -89,19 +154,46 @@
       <label>الاتجاه <input id="pdir" type="number"></label>
       <label>الحجم ٪ <input id="psize" type="number"></label>
       <label><input id="pvis" type="checkbox"> ظاهر</label>
+      <label>الزي <select id="pcost"></select></label>
+      <button id="pedit" title="تحرير الزي المرسوم">🖌️ تحرير الزي</button>
       <button id="pdup">نسخ الكائن</button>
+    </div>
+    <div id="examples" class="dropdown">
+      <div class="dhead">📚 مشاريع جاهزة للتعلم — اختر مثالاً:</div>
+    </div>
+    <div id="monpanel" class="dropdown">
+      <div class="dhead">📟 اختر ما يظهر على المسرح:</div>
     </div>
     <div id="paint">
       <div id="paintin">
-        <div id="painthead">🖌️ ارسم زياً جديداً <button id="paintclose">×</button></div>
+        <div id="painthead"><span id="painttitle">🖌️ ارسم زياً جديداً</span> <button id="paintclose">×</button></div>
         <canvas id="paintcv" width="280" height="280"></canvas>
         <div id="painttools">
+          <div id="ptools">
+            <button class="ptool sel" data-t="brush" title="فرشاة">🖌️</button>
+            <button class="ptool" data-t="eraser" title="ممحاة">🧽</button>
+            <button class="ptool" data-t="line" title="خط">📏</button>
+            <button class="ptool" data-t="rect" title="مستطيل">▭</button>
+            <button class="ptool" data-t="ellipse" title="دائرة">◯</button>
+            <button class="ptool" data-t="fill" title="تعبئة">🪣</button>
+          </div>
           <div id="pal"></div>
+          <input type="color" id="pcolor" value="#0f172a" title="لون حر">
           <label>الحجم <input type="range" id="brush" min="2" max="40" value="8"></label>
-          <button id="eraser">🧽 ممحاة</button>
-          <button id="paintclear">🗑️ مسح</button>
-          <button id="paintsave">💾 حفظ ككائن جديد</button>
+          <button class="act" id="paintundo" title="تراجع">↶</button>
+          <button class="act" id="paintclear">🗑️ مسح</button>
+          <button class="act" id="paintsave">💾 حفظ</button>
         </div>
+      </div>
+    </div>
+    <div id="about">
+      <div id="aboutin">
+        <h2>🧱 لبنات</h2>
+        <div class="ver">الإصدار 0.2</div>
+        <p>بيئة برمجة باللبنات للأطفال: عربية بالكامل، مجانية، تعمل دون إنترنت من ملف واحد.</p>
+        <p>من تطوير <b>فاتح رزيق — رزيق للإعلام الآلي (Rezzig Informatique)</b><br>الترخيص: MIT (كود مفتوح ومجاني)</p>
+        <p>محرك اللبنات: Blockly 11.2.0 من Google بترخيص Apache-2.0.<br>لا يحتوي أي كود أو أصول من سكراتش.</p>
+        <button id="aboutclose">إغلاق</button>
       </div>
     </div>
   </div>
@@ -116,6 +208,7 @@
 <script>/*__BLOCKLY_AR__*/</script>
 <script>/*__RUNTIME__*/</script>
 <script>/*__BLOCKS__*/</script>
+<script>/*__EXAMPLES__*/</script>
 <script>/*__APP__*/</script>
 </body>
 </html>

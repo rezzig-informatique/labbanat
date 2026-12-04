@@ -91,6 +91,10 @@
       this.asker = opts.asker || null;   // async (question, sprite) => answer
       this.onchange = opts.onchange || null;
       this.answer = '';
+      this.vars = {};        // قيم المتغيرات والقوائم (مفتاحها معرّف المتغير في Blockly)
+      this.monitors = {};    // معرّف متغير -> true إذا كان عداده ظاهراً على المسرح
+      this.monitorPos = {};  // معرّف متغير -> {x, y} موضع العداد على المسرح (نسبة 0..1)
+      this.imageData = {};   // 'img:الاسم' -> dataURL للصور المرفوعة والمرسومة (تُحفظ مع المشروع)
     }
 
     addSprite(opts) {
@@ -441,9 +445,14 @@
     // ---------- الحفظ ----------
     serialize() {
       return {
-        version: 1,
+        version: 2,
         backdrop: this.backdrop,
-        sprites: this.sprites.map(function (s) {
+        backdrops: this.backdrops.slice(),
+        vars: Object.assign({}, this.vars),
+        monitors: Object.assign({}, this.monitors),
+        monitorPos: JSON.parse(JSON.stringify(this.monitorPos)),
+        imageData: Object.assign({}, this.imageData),
+        sprites: this.sprites.filter(function (s) { return !s.isClone; }).map(function (s) {
           return {
             name: s.name, x: s.x, y: s.y, dir: s.dir, size: s.size,
             visible: s.visible, costumes: s.costumes, costumeIndex: s.costumeIndex,
@@ -458,6 +467,11 @@
       this.penStrokes = [];
       this.stamps = [];
       if (data.backdrop) this.backdrop = data.backdrop;
+      if (data.backdrops && data.backdrops.length) this.backdrops = data.backdrops.slice();
+      this.vars = Object.assign({}, data.vars || {});
+      this.monitors = Object.assign({}, data.monitors || {});
+      this.monitorPos = JSON.parse(JSON.stringify(data.monitorPos || {}));
+      this.imageData = Object.assign({}, data.imageData || {});
       const self = this;
       (data.sprites || []).forEach(function (sd) { self.addSprite(sd); });
       this.changed();

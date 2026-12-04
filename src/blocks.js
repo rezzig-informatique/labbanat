@@ -122,6 +122,9 @@
     stack('lb_next_costume', '🎭 الزي التالي', C.looks);
     stack('lb_set_backdrop', '🖼️ بدّل الخلفية إلى %1', C.looks, [{ type: 'field_dropdown', name: 'BACKDROP', options: backdropOpts }]);
     stack('lb_next_backdrop', '🖼️ الخلفية التالية', C.looks);
+    val('lb_costume_num', 'رقم الزي', C.looks, [], 'Number');
+    val('lb_backdrop_num', 'رقم الخلفية', C.looks, [], 'Number');
+    val('lb_size', 'الحجم', C.looks, [], 'Number');
 
     // ===== الصوت =====
     stack('lb_tone', '🎵 شغّل نغمة بتردد %1 بآلة %2 لمدة %3 ثانية', C.sound,
@@ -227,6 +230,9 @@
     F['lb_next_costume'] = function () { return 'await __rt.nextCostume(__s);\n'; };
     F['lb_set_backdrop'] = function (b) { return 'await __rt.setBackdrop(' + JSON.stringify(b.getFieldValue('BACKDROP')) + ');\n'; };
     F['lb_next_backdrop'] = function () { return 'await __rt.nextBackdrop();\n'; };
+    F['lb_costume_num'] = function () { return ['(__s.costumeIndex + 1)', ORDER_ATOMIC]; };
+    F['lb_backdrop_num'] = function () { return ['(__rt.backdrops.indexOf(__rt.backdrop) + 1)', ORDER_ATOMIC]; };
+    F['lb_size'] = function () { return ['__s.size', ORDER_ATOMIC]; };
 
     F['lb_tone'] = function (b) { return 'await __rt.playTone(' + v(b, 'FREQ') + ', ' + v(b, 'SECS') + ', ' + JSON.stringify(b.getFieldValue('INST')) + ');\n'; };
     F['lb_drum'] = function (b) { return 'await __rt.playDrum(' + JSON.stringify(b.getFieldValue('KIND')) + ', ' + v(b, 'SECS') + ');\n'; };
@@ -287,6 +293,50 @@
       return out;
     };
 
+    // ===== توجيه المتغيرات عبر __rt.vars =====
+    // نعيد تعريف مولدات متغيرات Blockly لتقرأ/تكتب في __rt.vars حتى تستطيع الواجهة
+    // عرض العدادات على المسرح. معاملات الإجراءات تبقى متغيرات محلية داخل الدالة.
+    function isProcParam(block, varId) {
+      let p = block.getParent();
+      while (p) {
+        if ((p.type === 'procedures_defnoreturn' || p.type === 'procedures_defreturn') &&
+            p.getVars && p.getVars().indexOf(varId) >= 0) return true;
+        p = p.getParent();
+      }
+      return false;
+    }
+    function varExpr(block, generator) {
+      const id = block.getFieldValue('VAR');
+      if (isProcParam(block, id)) return generator.getVariableName(id);
+      return '__rt.vars[' + JSON.stringify(id) + ']';
+    }
+    const ASSIGN = 2, ADDITION = 20, NONE_O = 0;
+    F['variables_get'] = function (b, g) { return [varExpr(b, g), 99]; };
+    F['variables_set'] = function (b, g) {
+      return varExpr(b, g) + ' = ' + (g.valueToCode(b, 'VALUE', ASSIGN) || '0') + ';\n';
+    };
+    F['variables_get_dynamic'] = F['variables_get'];
+    F['variables_set_dynamic'] = F['variables_set'];
+    F['math_change'] = function (b, g) {
+      const x = varExpr(b, g);
+      const d = g.valueToCode(b, 'DELTA', ADDITION) || '0';
+      return x + " = (typeof " + x + " === 'number' ? " + x + ' : 0) + ' + d + ';\n';
+    };
+    F['text_append'] = function (b, g) {
+      const x = varExpr(b, g);
+      const t = g.valueToCode(b, 'TEXT', NONE_O) || "''";
+      return x + ' = String(' + x + " == null ? '' : " + x + ') + String(' + t + ');\n';
+    };
+    F['controls_for'] = function (b, g) {
+      const x = varExpr(b, g);
+      const from = g.valueToCode(b, 'FROM', ASSIGN) || '0';
+      const to = g.valueToCode(b, 'TO', ASSIGN) || '0';
+      const by = g.valueToCode(b, 'BY', ASSIGN) || '1';
+      const body = g.statementToCode(b, 'DO');
+      return 'for (' + x + ' = ' + from + '; ((' + by + ') >= 0 ? ' + x + ' <= (' + to + ') : ' + x +
+        ' >= (' + to + ')); ' + x + ' += (' + by + ')) {\n' + body + '}\n';
+    };
+
     // إصلاح ترجمات عربية في Blockly
     Blockly.Msg.LISTS_CREATE_WITH_INPUT_WITH = 'أنشئ قائمة مع';
     Blockly.Msg.LISTS_CREATE_EMPTY_TITLE = 'أنشئ قائمة فارغة';
@@ -304,7 +354,7 @@
       { kind: 'category', name: 'الأحداث', colour: C.events, contents: ['lb_flag', 'lb_key', 'lb_click', 'lb_recv', 'lb_backdrop_event', 'lb_send', 'lb_send_wait'].map(k) },
       { kind: 'category', name: 'التحكم', colour: C.control, contents: ['lb_wait', 'lb_repeat', 'lb_forever', 'lb_if', 'lb_ifelse', 'lb_repeat_until', 'lb_wait_until', 'lb_clone', 'lb_clone_start', 'lb_delete_clone', 'lb_stop'].map(k) },
       { kind: 'category', name: 'الحركة', colour: C.motion, contents: ['lb_move', 'lb_turn_r', 'lb_turn_l', 'lb_goto', 'lb_goto_target', 'lb_glide', 'lb_point', 'lb_point_towards', 'lb_change_x', 'lb_set_x', 'lb_change_y', 'lb_set_y', 'lb_bounce', 'lb_rot_style', 'lb_x', 'lb_y', 'lb_dir'].map(k) },
-      { kind: 'category', name: 'المظهر', colour: C.looks, contents: ['lb_say', 'lb_say_secs', 'lb_think', 'lb_think_secs', 'lb_show', 'lb_hide', 'lb_change_size', 'lb_set_size', 'lb_effect_change', 'lb_effect_set', 'lb_effect_clear', 'lb_layer', 'lb_set_costume', 'lb_next_costume', 'lb_set_backdrop', 'lb_next_backdrop'].map(k) },
+      { kind: 'category', name: 'المظهر', colour: C.looks, contents: ['lb_say', 'lb_say_secs', 'lb_think', 'lb_think_secs', 'lb_show', 'lb_hide', 'lb_change_size', 'lb_set_size', 'lb_effect_change', 'lb_effect_set', 'lb_effect_clear', 'lb_layer', 'lb_set_costume', 'lb_next_costume', 'lb_costume_num', 'lb_set_backdrop', 'lb_next_backdrop', 'lb_backdrop_num', 'lb_size'].map(k) },
       { kind: 'category', name: 'الصوت', colour: C.sound, contents: ['lb_tone', 'lb_drum'].map(k) },
       { kind: 'category', name: 'القلم', colour: C.pen, contents: ['lb_pen_down', 'lb_pen_up', 'lb_pen_color', 'lb_pen_size', 'lb_stamp', 'lb_clear'].map(k) },
       { kind: 'category', name: 'الاستشعار', colour: C.sensing, contents: ['lb_ask', 'lb_answer', 'lb_mouse_x', 'lb_mouse_y', 'lb_key_pressed', 'lb_touching', 'lb_distance', 'lb_timer', 'lb_reset_timer'].map(k) },
