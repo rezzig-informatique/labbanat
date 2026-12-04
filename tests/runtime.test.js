@@ -251,6 +251,57 @@ async function main() {
     ok(rt2.sprites[0].costumes[0] === 'img:رسمة 1', 'sprite costume key survives');
   }
 
+  // مكتبة الأصوات: تسجيل وضع الاختبار، الانتظار يحسب المدة، الإيقاف لا يرمي
+  {
+    const rt = new RT.Runtime({ testMode: true });
+    await rt.playSound('coin', true);
+    ok(rt.tones.length === 1 && rt.tones[0][0] === 'sound' && rt.tones[0][1] === 'coin' && rt.tones[0][2] === 'wait', 'playSound wait logs in testMode');
+    ok(rt.waitedTotal >= 0.29 && rt.waitedTotal <= 0.31, 'playSound wait adds sound duration (0.3s for coin)');
+    await rt.playSound('boom', false);
+    ok(rt.tones[1][2] === 'now', 'playSound no-wait logs now');
+    await rt.stopSounds();
+    ok(true, 'stopSounds safe without audio engine');
+    await rt.playSound('rec:تسجيل 1', true);
+    ok(rt.tones[2][1] === 'rec:تسجيل 1', 'recorded sound name passes through');
+  }
+
+  // شدة الصوت: ضبط وتغيير وحصر بين 0 و100
+  {
+    const rt = new RT.Runtime({ testMode: true });
+    await rt.setVolume(40);
+    ok(rt.getVolume() === 40, 'setVolume 40');
+    await rt.changeVolume(-15);
+    ok(rt.getVolume() === 25, 'changeVolume -15');
+    await rt.setVolume(250);
+    ok(rt.getVolume() === 100, 'volume clamps at 100');
+    await rt.changeVolume(-500);
+    ok(rt.getVolume() === 0, 'volume clamps at 0');
+    const data = JSON.parse(JSON.stringify(rt.serialize()));
+    const rt2 = new RT.Runtime({ testMode: true });
+    rt2.loadState(data);
+    ok(rt2.getVolume() === 0, 'volume survives save/load roundtrip');
+  }
+
+  // الأصوات المسجلة تُحفظ في المشروع
+  {
+    const rt = new RT.Runtime({ testMode: true });
+    rt.soundsData['تسجيل 1'] = { data: 'data:audio/webm;base64,AAAA', dur: 1.5 };
+    const data = JSON.parse(JSON.stringify(rt.serialize()));
+    const rt2 = new RT.Runtime({ testMode: true });
+    rt2.loadState(data);
+    ok(rt2.soundsData['تسجيل 1'] && rt2.soundsData['تسجيل 1'].dur === 1.5, 'recorded sounds survive save/load roundtrip');
+  }
+
+  // أزرار اللمس: ردّة onpad تُستدعى بالقيمة الصحيحة
+  {
+    const rt = new RT.Runtime({ testMode: true });
+    const calls = [];
+    rt.onpad = function (show) { calls.push(show); };
+    await rt.showPad(true);
+    await rt.showPad(false);
+    ok(calls.length === 2 && calls[0] === true && calls[1] === false, 'showPad toggles onpad callback');
+  }
+
   console.log('\nنجحت كل الاختبارات: ' + passed + '/' + passed);
 }
 

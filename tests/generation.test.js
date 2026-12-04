@@ -213,6 +213,51 @@ async function main() {
   code = await gen([{ type: 'lb_size' }]);
   ok(code.indexOf('__s.size') >= 0, 'size reporter');
 
+  // لبنات الصوت الجديدة
+  code = await gen([{ type: 'lb_sound_play', fields: { SND: 'coin' } }]);
+  ok(code.indexOf('__rt.playSound("coin", false)') >= 0, 'sound-play generator');
+  code = await gen([{ type: 'lb_sound_play_wait', fields: { SND: 'meow' } }]);
+  ok(code.indexOf('__rt.playSound("meow", true)') >= 0, 'sound-play-wait generator');
+  code = await gen([{ type: 'lb_stop_sounds' }]);
+  ok(code.indexOf('__rt.stopSounds()') >= 0, 'stop-sounds generator');
+  code = await gen([{ type: 'lb_volume' }]);
+  ok(code.indexOf('__rt.getVolume()') >= 0, 'volume reporter');
+
+  // لبنات أزرار اللمس
+  code = await gen([{ type: 'lb_pad_show' }]);
+  ok(code.indexOf('__rt.showPad(true)') >= 0, 'pad-show generator');
+  code = await gen([{ type: 'lb_pad_hide' }]);
+  ok(code.indexOf('__rt.showPad(false)') >= 0, 'pad-hide generator');
+
+  // تكامل: تشغيل صوت + شدة صوت داخل برنامج حقيقي في وضع الاختبار
+  {
+    Blockly.Events.disable();
+    const ws2 = new Blockly.Workspace();
+    const jg2 = javascript.javascriptGenerator;
+    const flag = ws2.newBlock('lb_flag');
+    const play = ws2.newBlock('lb_sound_play_wait');
+    play.setFieldValue('coin', 'SND');
+    const setv = ws2.newBlock('lb_set_volume');
+    const sayv = ws2.newBlock('lb_say');
+    const getv = ws2.newBlock('lb_volume');
+    flag.getInput('DO').connection.connect(play.previousConnection);
+    play.nextConnection.connect(setv.previousConnection);
+    setv.nextConnection.connect(sayv.previousConnection);
+    sayv.getInput('TEXT').connection.connect(getv.outputConnection);
+    const num50 = ws2.newBlock('math_number'); num50.setFieldValue('50', 'NUM');
+    setv.getInput('VOL').connection.connect(num50.outputConnection);
+    const c2 = jg2.workspaceToCode(ws2);
+    const rt5 = new RT.Runtime({ testMode: true });
+    const sp5 = rt5.addSprite({ name: 'ر' });
+    const fn2 = new AsyncFn('__rt', c2 + '; return __rt;');
+    const r2 = await fn2(rt5);
+    await r2.greenFlag();
+    ok(rt5.tones.some(function (t) { return t[0] === 'sound' && t[1] === 'coin'; }), 'coin sound played end-to-end');
+    ok(rt5.getVolume() === 50, 'volume set end-to-end');
+    ok(sp5.bubble && sp5.bubble.text === '50', 'volume reported via say');
+    Blockly.Events.enable();
+  }
+
   Blockly.Events.enable();
   console.log('\nنجحت كل الاختبارات: ' + passed + '/' + passed);
 }
