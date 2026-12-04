@@ -228,6 +228,29 @@ async function main() {
     ok(rt.tones[1][2] === 'sine', 'bogus instrument falls back to sine');
   }
 
+  // الحفظ والاستعادة: المتغيرات والعدادات والصور والخلفيات، ولا نسخ مؤقتة
+  {
+    const rt = new RT.Runtime({ testMode: true });
+    rt.addSprite({ name: 'ر', costumes: ['img:رسمة 1'] });
+    rt.vars['v1'] = 42;
+    rt.vars['L1'] = [1, 2, 3];
+    rt.monitors['v1'] = true;
+    rt.monitorPos['v1'] = { x: 0.1, y: 0.2 };
+    rt.imageData['img:رسمة 1'] = 'data:image/png;base64,AAAA';
+    rt.backdrops.push('img:خلفية');
+    rt.backdrop = 'img:خلفية';
+    await rt.createClone(rt.sprites[0], 'myself');
+    const data = rt.serialize();
+    ok(data.sprites.length === 1, 'serialize excludes clones');
+    const rt2 = new RT.Runtime({ testMode: true });
+    rt2.loadState(JSON.parse(JSON.stringify(data)));
+    ok(rt2.vars['v1'] === 42 && JSON.stringify(rt2.vars['L1']) === '[1,2,3]', 'vars survive roundtrip');
+    ok(rt2.monitors['v1'] === true && rt2.monitorPos['v1'].x === 0.1, 'monitors survive roundtrip');
+    ok(rt2.imageData['img:رسمة 1'].indexOf('data:image/png') === 0, 'images survive roundtrip');
+    ok(rt2.backdrop === 'img:خلفية' && rt2.backdrops.indexOf('img:خلفية') >= 0, 'custom backdrop list survives');
+    ok(rt2.sprites[0].costumes[0] === 'img:رسمة 1', 'sprite costume key survives');
+  }
+
   console.log('\nنجحت كل الاختبارات: ' + passed + '/' + passed);
 }
 

@@ -142,6 +142,77 @@ async function main() {
   code = await gen([{ type: 'lb_tone', fields: { INST: 'triangle' }, numInputs: { FREQ: 440, SECS: 1 } }]);
   ok(code.indexOf('await __rt.playTone(440, 1, "triangle")') >= 0, 'tone block with instrument');
 
+  // المتغيرات تُوجَّه عبر __rt.vars (لتظهر في عدادات المسرح)
+  {
+    const ws = new Blockly.Workspace();
+    ws.createVariable('نقاط', '', 'var1');
+    const flag = ws.newBlock('lb_flag');
+    const set1 = ws.newBlock('variables_set'); set1.setFieldValue('var1', 'VAR');
+    const n5 = ws.newBlock('math_number'); n5.setFieldValue('5', 'NUM');
+    set1.getInput('VALUE').connection.connect(n5.outputConnection);
+    const chg = ws.newBlock('math_change'); chg.setFieldValue('var1', 'VAR');
+    const n3 = ws.newBlock('math_number'); n3.setFieldValue('3', 'NUM');
+    chg.getInput('DELTA').connection.connect(n3.outputConnection);
+    flag.getInput('DO').connection.connect(set1.previousConnection);
+    set1.nextConnection.connect(chg.previousConnection);
+    const c = jg.workspaceToCode(ws);
+    ok(c.indexOf('__rt.vars["var1"] = 5') >= 0, 'variables_set routes through __rt.vars');
+    const rt3 = new RT.Runtime({ testMode: true });
+    rt3.addSprite({ name: 'ر' });
+    const fn = new AsyncFn('__rt', c + '; return __rt;');
+    const r = await fn(rt3);
+    await r.greenFlag();
+    ok(rt3.vars['var1'] === 8, 'set then change leaves 8 in __rt.vars');
+    const get1 = ws.newBlock('variables_get'); get1.setFieldValue('var1', 'VAR');
+    jg.init(ws);
+    ok(jg.blockToCode(get1)[0].indexOf('__rt.vars["var1"]') >= 0, 'variables_get routes through __rt.vars');
+  }
+
+  // القوائم تعمل من البداية للنهاية عبر __rt.vars
+  {
+    const ws = new Blockly.Workspace();
+    ws.createVariable('قائمتي', '', 'list1');
+    const flag = ws.newBlock('lb_flag');
+    const setL = ws.newBlock('variables_set'); setL.setFieldValue('list1', 'VAR');
+    const mk = ws.newBlock('lists_create_with');
+    mk.itemCount_ = 2; if (mk.updateShape_) mk.updateShape_();
+    const n1 = ws.newBlock('math_number'); n1.setFieldValue('1', 'NUM');
+    const n2 = ws.newBlock('math_number'); n2.setFieldValue('2', 'NUM');
+    mk.getInput('ADD0').connection.connect(n1.outputConnection);
+    mk.getInput('ADD1').connection.connect(n2.outputConnection);
+    setL.getInput('VALUE').connection.connect(mk.outputConnection);
+    const ins = ws.newBlock('lists_setIndex');
+    ins.setFieldValue('INSERT', 'MODE'); ins.setFieldValue('LAST', 'WHERE');
+    const gL = ws.newBlock('variables_get'); gL.setFieldValue('list1', 'VAR');
+    ins.getInput('LIST').connection.connect(gL.outputConnection);
+    const n9 = ws.newBlock('math_number'); n9.setFieldValue('9', 'NUM');
+    ins.getInput('TO').connection.connect(n9.outputConnection);
+    const sayLen = ws.newBlock('lb_say');
+    const len = ws.newBlock('lists_length');
+    const gL2 = ws.newBlock('variables_get'); gL2.setFieldValue('list1', 'VAR');
+    len.getInput('VALUE').connection.connect(gL2.outputConnection);
+    sayLen.getInput('TEXT').connection.connect(len.outputConnection);
+    flag.getInput('DO').connection.connect(setL.previousConnection);
+    setL.nextConnection.connect(ins.previousConnection);
+    ins.nextConnection.connect(sayLen.previousConnection);
+    const c = jg.workspaceToCode(ws);
+    const rt4 = new RT.Runtime({ testMode: true });
+    const sp4 = rt4.addSprite({ name: 'ر' });
+    const fn = new AsyncFn('__rt', c + '; return __rt;');
+    const r = await fn(rt4);
+    await r.greenFlag();
+    ok(JSON.stringify(rt4.vars['list1']) === '[1,2,9]', 'list create + insert end-to-end');
+    ok(sp4.bubble && sp4.bubble.text === '3', 'list length reported via say');
+  }
+
+  // لبنات إخبارية جديدة
+  code = await gen([{ type: 'lb_costume_num' }]);
+  ok(code.indexOf('(__s.costumeIndex + 1)') >= 0, 'costume-number reporter');
+  code = await gen([{ type: 'lb_backdrop_num' }]);
+  ok(code.indexOf('indexOf(__rt.backdrop) + 1') >= 0, 'backdrop-number reporter');
+  code = await gen([{ type: 'lb_size' }]);
+  ok(code.indexOf('__s.size') >= 0, 'size reporter');
+
   Blockly.Events.enable();
   console.log('\nنجحت كل الاختبارات: ' + passed + '/' + passed);
 }
