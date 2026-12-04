@@ -381,6 +381,59 @@ async function main() {
     ok(JSON.stringify(rt2.vars['L1']) === '["أ",2]', 'lists survive save/load round trip');
   }
 
+  // شدة الصوت: مراسل + قبعة حدّية (v1.7)
+  {
+    const rt9 = new RT.Runtime({ testMode: true });
+    ok(rt9.loudness() === 0, 'loudness is 0 without mic provider');
+    let lvl = 0;
+    rt9.loudnessFn = function () { return lvl; };
+    ok(rt9.loudness() === 0, 'loudness reads provider');
+    lvl = 57.4;
+    ok(rt9.loudness() === 57, 'loudness rounds provider value');
+    lvl = 30;
+    let fired = 0;
+    const tick2 = function () { return new Promise(function (res) { setTimeout(res, 5); }); };
+    rt9.on('when:loudness:50', async function () { fired++; });
+    rt9._checkWatchers(); await tick2();
+    ok(fired === 0, 'loudness hat quiet below threshold');
+    lvl = 80; rt9._checkWatchers(); await tick2();
+    ok(fired === 1, 'loudness hat fires on threshold crossing');
+    rt9._checkWatchers(); await tick2();
+    ok(fired === 1, 'loudness hat does not refire while still above');
+    lvl = 10; rt9._checkWatchers(); await tick2();
+    lvl = 90; rt9._checkWatchers(); await tick2();
+    ok(fired === 2, 'loudness hat rearms after dropping below');
+  }
+
+  // كائن محذوف: اللبنات بلا أثر بدل خطأ (إصلاح v1.10.1)
+  {
+    const rt10 = new RT.Runtime({ testMode: true });
+    let errs10 = 0;
+    rt10.onerror = function () { errs10++; };
+    await rt10.changeX(null, 10);
+    ok(errs10 === 0, 'changeX(null) is a no-op');
+    const ans = await rt10.ask(null, 'س؟');
+    ok(ans === '' && errs10 === 0, 'ask(null) returns empty without error');
+    ok(rt10.touching(null, 'edge') === false, 'touching(null) is false');
+    ok(rt10.distanceTo(null, 'edge') === 0, 'distanceTo(null) is 0');
+    const sp10 = rt10.addSprite({ name: 'ر' });
+    rt10.on('flag', async function (__s) {
+      await rt10.wait(0.02);
+      await rt10.changeX(__s, 10);
+      await rt10.glide(__s, 0.01, 0, 0);
+      await rt10.say(__s, 'نص');
+    });
+    const gp = rt10.greenFlag();
+    setTimeout(function () { rt10.removeSprite(sp10.id); }, 10);
+    await gp;
+    await new Promise(function (res) { setTimeout(res, 120); });
+    ok(errs10 === 0, 'script on sprite deleted mid-run produces no errors');
+    rt10.clearHandlers();
+    rt10.on('flag', async function (__s) { await rt10.changeX(__s, 5); });
+    await rt10.greenFlag();
+    ok(errs10 === 0, 'green flag with zero sprites produces no errors');
+  }
+
   console.log('\nنجحت كل الاختبارات: ' + passed + '/' + passed);
 }
 

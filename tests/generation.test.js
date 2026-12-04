@@ -281,6 +281,53 @@ async function main() {
     ok(rd.vars['list2'].length === 2, 'out-of-range delete is a no-op');
   }
 
+  // كل الأمثلة الجاهزة تُحمَّل وتُترجم دون أخطاء
+  {
+    const EX = require('../src/examples.js');
+    ok(EX.length >= 8, 'examples list includes the maze');
+    Blockly.Events.disable();
+    // حمّل كل مثال (تحويل الظلال إلى لبنات لأن تفكيك الظلال يحتاج DOM) وترجمه كاملاً
+    function shadowToBlock(n) {
+      if (!n || typeof n !== 'object') return;
+      if (n.shadow && !n.block) { n.block = n.shadow; delete n.shadow; }
+      if (n.block) shadowToBlock(n.block);
+      if (n.shadow) shadowToBlock(n.shadow);
+      if (n.inputs) Object.keys(n.inputs).forEach(function (i2) { shadowToBlock(n.inputs[i2]); });
+      if (n.next && n.next.block) shadowToBlock(n.next.block);
+    }
+    EX.forEach(function (ex) {
+      const wj = JSON.parse(JSON.stringify(ex.ws));
+      (wj.blocks.blocks || []).forEach(shadowToBlock);
+      const ws2 = new Blockly.Workspace();
+      Blockly.serialization.workspaces.load(wj, ws2);
+      const rtX = new RT.Runtime({ testMode: true });
+      rtX.loadState(JSON.parse(JSON.stringify(ex.rt)));
+      const c = jg.workspaceToCode(ws2);
+      ok(c.length > 40, 'example compiles: ' + ex.title);
+    });
+    ok(EX[7].title.indexOf('متاهة') >= 0, 'maze example is present');
+    const mz = JSON.stringify(EX[7]);
+    ok(mz.indexOf('lb_touching_color') >= 0 && mz.indexOf('lb_pen_down') >= 0, 'maze uses color sensing and pen');
+    {
+      // ترجمة المتاهة: 6 جدران (penDown) + نقطة الهدف + حلقة التحكم
+      const wj = JSON.parse(JSON.stringify(EX[7].ws));
+      (wj.blocks.blocks || []).forEach(function f(n) {
+        if (!n || typeof n !== 'object') return;
+        if (n.shadow && !n.block) { n.block = n.shadow; delete n.shadow; }
+        if (n.block) f(n.block);
+        if (n.shadow) f(n.shadow);
+        if (n.inputs) Object.keys(n.inputs).forEach(function (i2) { f(n.inputs[i2]); });
+        if (n.next && n.next.block) f(n.next.block);
+      });
+      const ws3 = new Blockly.Workspace();
+      Blockly.serialization.workspaces.load(wj, ws3);
+      const c3 = jg.workspaceToCode(ws3);
+      const downs = (c3.match(/penDown/g) || []).length;
+      ok(downs === 7, 'maze compiles all 7 pen strokes (got ' + downs + ')');
+      ok(c3.indexOf('touchingColor(__s, "#000000")') >= 0 && c3.indexOf('touchingColor(__s, "#22c55e")') >= 0, 'maze senses walls and goal');
+    }
+  }
+
   // استشعار الألوان
   code = await gen([{ type: 'lb_touching_color', fields: { COLOR: '#ef4444' } }]);
   ok(code.indexOf('__rt.touchingColor(__s, "#ef4444")') >= 0, 'touching-color generator');
@@ -391,7 +438,7 @@ async function main() {
 
   // لبنات إخبارية جديدة
   code = await gen([{ type: 'lb_costume_num' }]);
-  ok(code.indexOf('(__s.costumeIndex + 1)') >= 0, 'costume-number reporter');
+  ok(code.indexOf('(__s ? __s.costumeIndex + 1 : 0)') >= 0, 'costume-number reporter');
   code = await gen([{ type: 'lb_backdrop_num' }]);
   ok(code.indexOf('indexOf(__rt.backdrop) + 1') >= 0, 'backdrop-number reporter');
   code = await gen([{ type: 'lb_size' }]);
@@ -439,6 +486,108 @@ async function main() {
     ok(rt5.tones.some(function (t) { return t[0] === 'sound' && t[1] === 'coin'; }), 'coin sound played end-to-end');
     ok(rt5.getVolume() === 50, 'volume set end-to-end');
     ok(sp5.bubble && sp5.bubble.text === '50', 'volume reported via say');
+    Blockly.Events.enable();
+  }
+
+  // القبعات: سلسلة «التالي» تُبتلع داخل الجسم (إصلاح v1.6)
+  {
+    Blockly.Events.disable();
+    const ws3 = new Blockly.Workspace();
+    const flag = ws3.newBlock('lb_flag');
+    const mv = ws3.newBlock('lb_change_x');
+    const n10a = ws3.newBlock('math_number'); n10a.setFieldValue('10', 'NUM');
+    mv.getInput('DX').connection.connect(n10a.outputConnection);
+    flag.nextConnection.connect(mv.previousConnection);
+    const c3 = jg.workspaceToCode(ws3);
+    ok(c3.indexOf('changeX') > c3.indexOf("on('flag'") && c3.trim().endsWith('});'), 'hat swallows next-chain into body');
+    ok(c3.indexOf('changeX') === c3.lastIndexOf('changeX'), 'next-chain not duplicated at top level');
+    const rt6 = new RT.Runtime({ testMode: true });
+    const sp6 = rt6.addSprite({ name: 'ر' });
+    const fn3 = new AsyncFn('__rt', c3 + '; return __rt;');
+    const r3 = await fn3(rt6);
+    await r3.greenFlag();
+    ok(sp6.x === 10, 'next-chain under hat executed without __s error');
+    // لبنة «عند النقر على هذا الكائن»: تسجيل عام بلا __s خارج المعالج
+    const ws4 = new Blockly.Workspace();
+    const clk = ws4.newBlock('lb_click');
+    const mv2 = ws4.newBlock('lb_change_x');
+    const n10b = ws4.newBlock('math_number'); n10b.setFieldValue('10', 'NUM');
+    mv2.getInput('DX').connection.connect(n10b.outputConnection);
+    clk.getInput('DO').connection.connect(mv2.previousConnection);
+    const c4 = jg.workspaceToCode(ws4);
+    ok(c4.indexOf("__s.id") < 0, 'lb_click registers generic click, no __s at top level');
+    const fn4 = new AsyncFn('__rt', c4 + '; return __rt;');
+    const r4 = await fn4(rt6);
+    sp6.x = 0;
+    r4.clickSprite(sp6.id);
+    await new Promise(res => setTimeout(res, 20));
+    ok(sp6.x === 10, 'lb_click fires on sprite click and moves sprite');
+    Blockly.Events.enable();
+  }
+
+  // شدة الصوت: توليد اللبنتين (v1.7)
+  {
+    Blockly.Events.disable();
+    const ws5 = new Blockly.Workspace();
+    const hat5 = ws5.newBlock('lb_when_loudness');
+    const lv = ws5.newBlock('math_number'); lv.setFieldValue('30', 'NUM');
+    hat5.getInput('LEVEL').connection.connect(lv.outputConnection);
+    const say5 = ws5.newBlock('lb_say');
+    const loud = ws5.newBlock('lb_loudness');
+    say5.getInput('TEXT').connection.connect(loud.outputConnection);
+    hat5.getInput('DO').connection.connect(say5.previousConnection);
+    const c5 = jg.workspaceToCode(ws5);
+    ok(c5.indexOf("when:loudness:' + (30)") >= 0, 'loudness hat generates threshold watcher');
+    ok(c5.indexOf('__rt.loudness()') >= 0, 'loudness reporter generates');
+    const rt7 = new RT.Runtime({ testMode: true });
+    const sp7 = rt7.addSprite({ name: 'ر' });
+    rt7.loudnessFn = function () { return 99; };
+    const fn5 = new AsyncFn('__rt', c5 + '; return __rt;');
+    await fn5(rt7);
+    rt7._checkWatchers();
+    await new Promise(res => setTimeout(res, 20));
+    ok(sp7.bubble && sp7.bubble.text === '99', 'loudness hat fires end-to-end and reporter reports');
+    Blockly.Events.enable();
+  }
+
+  // أمثلة بمتغيرات: كل لبنة ترتبط بالمتغير نفسه (إصلاح v1.9 — Blockly 11 يتوقع {id})
+  {
+    Blockly.Events.disable();
+    const EX9 = require('../src/examples.js');
+    EX9.forEach(function (ex) {
+      const wj = JSON.parse(JSON.stringify(ex.ws));
+      (wj.blocks.blocks || []).forEach(function s2b(n) {
+        if (!n || typeof n !== 'object') return;
+        if (n.shadow && !n.block) { n.block = n.shadow; delete n.shadow; }
+        if (n.block) s2b(n.block);
+        if (n.inputs) Object.keys(n.inputs).forEach(function (i2) { s2b(n.inputs[i2]); });
+        if (n.next && n.next.block) s2b(n.next.block);
+      });
+      if (!wj.variables || !wj.variables.length) return;
+      const ws6 = new Blockly.Workspace();
+      Blockly.serialization.workspaces.load(wj, ws6);
+      const declared = wj.variables[0].id;
+      ok(ws6.getVariableMap().getAllVariables().length === wj.variables.length, ex.title + ': no auto-created stray variables');
+      let allBound = true;
+      ws6.getAllBlocks(false).forEach(function (b) {
+        if (b.type.indexOf('variables_') === 0 || b.type === 'math_change') {
+          if (b.getFieldValue('VAR') !== declared) allBound = false;
+        }
+      });
+      ok(allBound, ex.title + ': all variable blocks bind to the declared variable');
+    });
+    Blockly.Events.enable();
+  }
+
+  // مراسلات آمنة ضد كائن محذوف (إصلاح v1.10.1)
+  {
+    Blockly.Events.disable();
+    const ws7 = new Blockly.Workspace();
+    ['lb_x', 'lb_y', 'lb_dir', 'lb_size', 'lb_costume_num'].forEach(function (ty) {
+      const rb = ws7.newBlock(ty);
+      const code = JSON.stringify(jg.blockToCode(rb));
+      ok(code.indexOf('__s ?') >= 0, ty + ' reporter is null-safe');
+    });
     Blockly.Events.enable();
   }
 
