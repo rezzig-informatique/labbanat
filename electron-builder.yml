@@ -1,0 +1,15 @@
+appId: dz.rezzig.labbanat
+productName: Labbanat
+copyright: Copyright © 2026 Fateh Rezzig — Rezzig Informatique
+directories:
+  output: out
+files:
+  - dist/labbanat.html
+  - electron/main.js
+  - package.json
+win:
+  target:
+    - portable
+portable:
+  artifactName: ${env.ARTIFACT_NAME}-${version}-x64.${ext}
+compression: store
