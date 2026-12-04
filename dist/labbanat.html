@@ -4,7 +4,7 @@
   الكود الخاص: فاتح رزيق — رزيق للإعلام الآلي (Rezzig Informatique) — رخصة MIT.
   يستخدم Blockly 13.5.0 (محرك اللبنات) — (c) Google — رخصة Apache-2.0 (انظر ملف NOTICES).
   لا يحتوي أي كود أو أصول من برنامج Scratch.
-  بني في: 2026-12-04T19:58:01.584Z
+  بني في: 2026-12-04T20:16:05.734Z
 -->
 <html lang="ar" dir="rtl">
 <head>
@@ -45,6 +45,23 @@
   #codepanel header2 { color: #fff; padding: 6px 10px; font-size: 13px; background: #1e293b; display: block; }
   #codetxt { flex: 1; overflow: auto; padding: 10px; font-family: Consolas, monospace; font-size: 12px; direction: ltr; text-align: left; white-space: pre; }
   #status { font-size: 12px; padding: 0 10px; }
+  #props { display: none; flex-wrap: wrap; gap: 6px; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 8px; font-size: 12px; align-items: center; }
+  #props label { display: flex; align-items: center; gap: 4px; color: #334155; }
+  #props input { width: 62px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 3px 6px; font-family: inherit; }
+  #props input[type=checkbox] { width: auto; }
+  #props #pname { width: 100px; }
+  #props button { background: #6366f1; color: #fff; border: 0; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-family: inherit; }
+  #paint { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.55); z-index: 100; align-items: center; justify-content: center; }
+  #paintin { background: #fff; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  #painthead { display: flex; justify-content: space-between; align-items: center; font-size: 15px; }
+  #painthead button { border: 0; background: #ef4444; color: #fff; border-radius: 50%; width: 26px; height: 26px; cursor: pointer; }
+  #paintcv { border: 2px solid #94a3b8; border-radius: 8px; background: #fff; cursor: crosshair; touch-action: none; }
+  #painttools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; }
+  #pal { display: flex; gap: 4px; }
+  .sw { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #cbd5e1; cursor: pointer; }
+  .sw.sel { border-color: #0f172a; }
+  #painttools button { border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px; padding: 5px 10px; cursor: pointer; font-family: inherit; }
+  #paintsave { background: #16a34a; color: #fff; border: 0; }
 </style>
 </head>
 <body>
@@ -58,6 +75,8 @@
   <button id="save">💾 حفظ المشروع</button>
   <button id="open">📂 فتح</button>
   <button id="new">✨ جديد</button>
+  <button id="paintbtn">🖌️ ارسم زياً</button>
+  <button id="bgbtn">🖼️ خلفية من صورة</button>
   <span id="status"></span>
 </header>
 <main>
@@ -69,6 +88,28 @@
     <div id="sprites">
       <button id="addspr" title="إضافة كائن">+</button>
       <div id="costumes"></div>
+    </div>
+    <div id="props">
+      <label>الاسم <input id="pname"></label>
+      <label>س <input id="px" type="number"></label>
+      <label>ص <input id="py" type="number"></label>
+      <label>الاتجاه <input id="pdir" type="number"></label>
+      <label>الحجم ٪ <input id="psize" type="number"></label>
+      <label><input id="pvis" type="checkbox"> ظاهر</label>
+      <button id="pdup">نسخ الكائن</button>
+    </div>
+    <div id="paint">
+      <div id="paintin">
+        <div id="painthead">🖌️ ارسم زياً جديداً <button id="paintclose">×</button></div>
+        <canvas id="paintcv" width="280" height="280"></canvas>
+        <div id="painttools">
+          <div id="pal"></div>
+          <label>الحجم <input type="range" id="brush" min="2" max="40" value="8"></label>
+          <button id="eraser">🧽 ممحاة</button>
+          <button id="paintclear">🗑️ مسح</button>
+          <button id="paintsave">💾 حفظ ككائن جديد</button>
+        </div>
+      </div>
     </div>
   </div>
   <div id="blocklyDiv"></div>
@@ -2754,6 +2795,8 @@ return Blockly.Msg;
       this.rotationStyle = 'all'; // all | leftright | none
       this.pen = { down: false, color: '#e11d48', size: 3 };
       this.bubble = null; // {kind:'say'|'think', text}
+      this.effects = { color: 0, ghost: 0 }; // color: درجة تدوير اللون، ghost: 0..100 شفافية
+      this.isClone = !!opts.isClone;
     }
     get costume() { return this.costumes[this.costumeIndex % this.costumes.length]; }
     radius() { return 28 * this.size / 100; }
@@ -2830,6 +2873,7 @@ return Blockly.Msg;
     async greenFlag() {
       this.stopAll();
       this.stopped = false;
+      this.sprites = this.sprites.filter(function (x) { return !x.isClone; }); // النسخ تختفي عند العلم
       this.timerStart = now();
       this.penStrokes = [];
       this.stamps = [];
@@ -2984,12 +3028,16 @@ return Blockly.Msg;
       await this.tick();
     }
     async setBackdrop(b) {
-      if (this.backdrops.indexOf(b) >= 0) this.backdrop = b;
+      if (this.backdrops.indexOf(b) >= 0) {
+        this.backdrop = b;
+        this.emit('backdrop:' + b);
+      }
       await this.tick();
     }
     async nextBackdrop() {
       const i = this.backdrops.indexOf(this.backdrop);
       this.backdrop = this.backdrops[(i + 1) % this.backdrops.length];
+      this.emit('backdrop:' + this.backdrop);
       await this.tick();
     }
 
@@ -3009,7 +3057,8 @@ return Blockly.Msg;
     async setPenColor(s, c) { s.pen.color = String(c || '#000000'); await this.tick(); }
     async setPenSize(s, v) { s.pen.size = Math.max(1, Math.min(100, num(v, 3))); await this.tick(); }
     async stamp(s) {
-      this.stamps.push({ costume: s.costume, x: s.x, y: s.y, dir: s.dir, size: s.size });
+      this.stamps.push({ costume: s.costume, x: s.x, y: s.y, dir: s.dir, size: s.size,
+        effects: { color: s.effects.color, ghost: s.effects.ghost } });
       await this.tick();
     }
     async clearPen() {
@@ -3019,11 +3068,12 @@ return Blockly.Msg;
     }
 
     // ---------- الصوت ----------
-    async playTone(freq, secs) {
+    async playTone(freq, secs, inst) {
       freq = Math.max(20, num(freq, 440));
       secs = Math.max(0.05, num(secs, 0.5));
-      if (this.testMode) { this.tones.push([freq, secs]); this.waitedTotal += secs; await this.tick(); return; }
-      if (this.audio) { try { this.audio.playTone(freq, secs); } catch (e) { /* ignore */ } }
+      inst = ['sine', 'triangle', 'sawtooth', 'square'].indexOf(inst) >= 0 ? inst : 'sine';
+      if (this.testMode) { this.tones.push([freq, secs, inst]); this.waitedTotal += secs; await this.tick(); return; }
+      if (this.audio) { try { this.audio.playTone(freq, secs, inst); } catch (e) { /* ignore */ } }
       await this.wait(secs);
     }
     async playDrum(kind, secs) {
@@ -3069,6 +3119,57 @@ return Blockly.Msg;
     // ---------- الإيقاف ----------
     async stopThis() { throw new StopScript(); }
     stopAll() { this.stopped = true; }
+
+    // ---------- المؤثرات ----------
+    async changeEffect(s, name, d) {
+      if (name === 'color') s.effects.color = (s.effects.color + num(d, 0)) % 360;
+      if (name === 'ghost') s.effects.ghost = Math.max(0, Math.min(100, s.effects.ghost + num(d, 0)));
+      await this.tick();
+    }
+    async setEffect(s, name, v) {
+      if (name === 'color') s.effects.color = num(v, 0) % 360;
+      if (name === 'ghost') s.effects.ghost = Math.max(0, Math.min(100, num(v, 0)));
+      await this.tick();
+    }
+    async clearEffects(s) {
+      s.effects.color = 0;
+      s.effects.ghost = 0;
+      await this.tick();
+    }
+
+    // ---------- الطبقات ----------
+    async toLayer(s, where) {
+      const i = this.sprites.indexOf(s);
+      if (i < 0) { await this.tick(); return; }
+      this.sprites.splice(i, 1);
+      if (where === 'front') this.sprites.push(s);
+      else this.sprites.unshift(s);
+      this.changed();
+      await this.tick();
+    }
+
+    // ---------- النسخ (Clones) ----------
+    async createClone(s, target) {
+      const src = (target === 'myself') ? s : (this.spriteByName(target) || s);
+      const clones = this.sprites.filter(function (x) { return x.isClone; }).length;
+      if (clones >= 300 || !src) { await this.tick(); return; }
+      const c = new Sprite(this, {
+        name: src.name, x: src.x, y: src.y, dir: src.dir, size: src.size,
+        visible: src.visible, costumes: src.costumes.slice(), isClone: true
+      });
+      c.costumeIndex = src.costumeIndex;
+      c.rotationStyle = src.rotationStyle;
+      this.sprites.push(c);
+      this.emit('clone', c);
+      await this.tick();
+    }
+    async deleteClone(s) {
+      if (s && s.isClone) {
+        this.sprites = this.sprites.filter(function (x) { return x !== s; });
+        this.changed();
+      }
+      throw new StopScript(); // سكربت النسخة ينتهي هنا دائماً
+    }
 
     // ---------- الحفظ ----------
     serialize() {
@@ -3156,6 +3257,11 @@ return Blockly.Msg;
       return (rt ? rt.backdrops : ['sky', 'night', 'grid', 'sand', 'grass', 'white'])
         .map(function (b) { return [names[b] || b, b]; });
     }
+    function cloneOpts() {
+      const opts = [['نفسي', 'myself']];
+      (rt ? rt.sprites : []).forEach(function (s) { opts.push([s.name, s.name]); });
+      return opts;
+    }
     function touchOpts() {
       const opts = [['مؤشر الفأرة', 'mouse'], ['الحافة', 'edge']];
       (rt ? rt.sprites : []).forEach(function (s) { opts.push([s.name, s.name]); });
@@ -3231,7 +3337,8 @@ return Blockly.Msg;
     stack('lb_next_backdrop', '🖼️ الخلفية التالية', C.looks);
 
     // ===== الصوت =====
-    stack('lb_tone', '🎵 شغّل نغمة بتردد %1 لمدة %2 ثانية', C.sound, [N('FREQ'), N('SECS')]);
+    stack('lb_tone', '🎵 شغّل نغمة بتردد %1 بآلة %2 لمدة %3 ثانية', C.sound,
+      [N('FREQ'), { type: 'field_dropdown', name: 'INST', options: [['بيانو', 'sine'], ['ناي', 'triangle'], ['كمنجة', 'sawtooth'], ['إيقاع', 'square']] }, N('SECS')]);
     stack('lb_drum', '🥁 اضرب طبلة %1 لمدة %2 ثانية', C.sound,
       [{ type: 'field_dropdown', name: 'KIND', options: [['خفيفة', 'tick'], ['قوية', 'boom'], ['جرس', 'bell']] }, N('SECS')]);
 
@@ -3246,6 +3353,20 @@ return Blockly.Msg;
     stack('lb_pen_size', '📏 حجم القلم %1', C.pen, [N('SIZE')]);
     stack('lb_stamp', '🖼️ ختم', C.pen);
     stack('lb_clear', '🧽 امسح كل الرسوم', C.pen);
+
+    // ===== المؤثرات والطبقات والنسخ =====
+    hat('lb_backdrop_event', '🖼️ عند تبديل الخلفية إلى %1 %2 %3', C.events,
+      [{ type: 'field_dropdown', name: 'BACKDROP', options: backdropOpts }, DUMMY(), { type: 'input_statement', name: 'DO' }]);
+    stack('lb_effect_change', '✨ غيّر مؤثر %1 بمقدار %2', C.looks,
+      [{ type: 'field_dropdown', name: 'FX', options: [['اللون', 'color'], ['الشفافية', 'ghost']] }, N('D')]);
+    stack('lb_effect_set', '✨ اجعل مؤثر %1 = %2', C.looks,
+      [{ type: 'field_dropdown', name: 'FX', options: [['اللون', 'color'], ['الشفافية', 'ghost']] }, N('V')]);
+    stack('lb_effect_clear', '✨ امسح المؤثرات', C.looks);
+    stack('lb_layer', '📚 اذهب إلى %1', C.looks,
+      [{ type: 'field_dropdown', name: 'WHERE', options: [['المقدمة', 'front'], ['الخلف', 'back']] }]);
+    stack('lb_clone', '👥 أنشئ نسخة من %1', C.control, [{ type: 'field_dropdown', name: 'TARGET', options: cloneOpts }]);
+    hat('lb_clone_start', '👥 عند البدء كنسخة %1 %2', C.control, [DUMMY(), { type: 'input_statement', name: 'DO' }]);
+    stack('lb_delete_clone', '👥 احذف هذه النسخة', C.control);
 
     // ===== الاستشعار =====
     stack('lb_ask', '❓ اسأل %1 وانتظر', C.sensing, [T('Q')]);
@@ -3320,7 +3441,7 @@ return Blockly.Msg;
     F['lb_set_backdrop'] = function (b) { return 'await __rt.setBackdrop(' + JSON.stringify(b.getFieldValue('BACKDROP')) + ');\n'; };
     F['lb_next_backdrop'] = function () { return 'await __rt.nextBackdrop();\n'; };
 
-    F['lb_tone'] = function (b) { return 'await __rt.playTone(' + v(b, 'FREQ') + ', ' + v(b, 'SECS') + ');\n'; };
+    F['lb_tone'] = function (b) { return 'await __rt.playTone(' + v(b, 'FREQ') + ', ' + v(b, 'SECS') + ', ' + JSON.stringify(b.getFieldValue('INST')) + ');\n'; };
     F['lb_drum'] = function (b) { return 'await __rt.playDrum(' + JSON.stringify(b.getFieldValue('KIND')) + ', ' + v(b, 'SECS') + ');\n'; };
 
     F['lb_pen_down'] = function () { return 'await __rt.penDown(__s);\n'; };
@@ -3329,6 +3450,15 @@ return Blockly.Msg;
     F['lb_pen_size'] = function (b) { return 'await __rt.setPenSize(__s, ' + v(b, 'SIZE') + ');\n'; };
     F['lb_stamp'] = function () { return 'await __rt.stamp(__s);\n'; };
     F['lb_clear'] = function () { return 'await __rt.clearPen();\n'; };
+
+    F['lb_backdrop_event'] = function (b) { return '__rt.on(' + JSON.stringify('backdrop:' + b.getFieldValue('BACKDROP')) + ', async function(__s) {\n' + st(b, 'DO') + '});\n'; };
+    F['lb_effect_change'] = function (b) { return 'await __rt.changeEffect(__s, ' + JSON.stringify(b.getFieldValue('FX')) + ', ' + v(b, 'D') + ');\n'; };
+    F['lb_effect_set'] = function (b) { return 'await __rt.setEffect(__s, ' + JSON.stringify(b.getFieldValue('FX')) + ', ' + v(b, 'V') + ');\n'; };
+    F['lb_effect_clear'] = function () { return 'await __rt.clearEffects(__s);\n'; };
+    F['lb_layer'] = function (b) { return 'await __rt.toLayer(__s, ' + JSON.stringify(b.getFieldValue('WHERE')) + ');\n'; };
+    F['lb_clone'] = function (b) { return 'await __rt.createClone(__s, ' + JSON.stringify(b.getFieldValue('TARGET')) + ');\n'; };
+    F['lb_clone_start'] = function (b) { return "__rt.on('clone', async function(__s) {\n" + st(b, 'DO') + '});\n'; };
+    F['lb_delete_clone'] = function () { return 'await __rt.deleteClone(__s);\n'; };
 
     F['lb_ask'] = function (b) { return 'await __rt.ask(__s, ' + vs(b, 'Q') + ');\n'; };
     F['lb_answer'] = function () { return ['__rt.answer', ORDER_ATOMIC]; };
@@ -3341,11 +3471,24 @@ return Blockly.Msg;
     F['lb_reset_timer'] = function () { return 'await __rt.resetTimer();\n'; };
 
     // الإجراءات (لبناتي): نجعلها async حتى تعمل اللبنات المتحركة داخلها
-    // مولدات التعريف في Blockly تخزن الكود في definitions_ وتعيد null، لذلك نغلّف finish
-    const oldFinish = jg.finish.bind(jg);
-    jg.finish = function (code) {
-      return oldFinish(code).replace(/(^|\n)function /g, '$1async function ');
-    };
+    // مولدات التعريف في Blockly تخزن الكود في definitions_ وتعيد null.
+    // نجعل تعريفات الإجراءات فقط async (وليس الدوال المساعدة مثل mathRandomInt التي تُستدعى بدون await).
+    function asyncifyDef(defFn) {
+      if (!defFn) return defFn;
+      return function (block, generator) {
+        const before = Object.keys(generator.definitions_ || {});
+        const out = defFn.call(this, block, generator);
+        const defs = generator.definitions_ || {};
+        Object.keys(defs).forEach(function (k) {
+          if (before.indexOf(k) < 0 && typeof defs[k] === 'string') {
+            defs[k] = defs[k].replace(/^function /, 'async function ');
+          }
+        });
+        return out;
+      };
+    }
+    if (F['procedures_defnoreturn']) F['procedures_defnoreturn'] = asyncifyDef(F['procedures_defnoreturn']);
+    if (F['procedures_defreturn']) F['procedures_defreturn'] = asyncifyDef(F['procedures_defreturn']);
     const oldCallNR = F['procedures_callnoreturn'];
     if (oldCallNR) F['procedures_callnoreturn'] = function () {
       return oldCallNR.apply(this, arguments).replace(/^([_A-Za-z][\w$]*\()/, 'await $1');
@@ -3371,10 +3514,10 @@ return Blockly.Msg;
   const TOOLBOX = {
     kind: 'categoryToolbox',
     contents: [
-      { kind: 'category', name: 'الأحداث', colour: C.events, contents: ['lb_flag', 'lb_key', 'lb_click', 'lb_recv', 'lb_send', 'lb_send_wait'].map(k) },
-      { kind: 'category', name: 'التحكم', colour: C.control, contents: ['lb_wait', 'lb_repeat', 'lb_forever', 'lb_if', 'lb_ifelse', 'lb_repeat_until', 'lb_wait_until', 'lb_stop'].map(k) },
+      { kind: 'category', name: 'الأحداث', colour: C.events, contents: ['lb_flag', 'lb_key', 'lb_click', 'lb_recv', 'lb_backdrop_event', 'lb_send', 'lb_send_wait'].map(k) },
+      { kind: 'category', name: 'التحكم', colour: C.control, contents: ['lb_wait', 'lb_repeat', 'lb_forever', 'lb_if', 'lb_ifelse', 'lb_repeat_until', 'lb_wait_until', 'lb_clone', 'lb_clone_start', 'lb_delete_clone', 'lb_stop'].map(k) },
       { kind: 'category', name: 'الحركة', colour: C.motion, contents: ['lb_move', 'lb_turn_r', 'lb_turn_l', 'lb_goto', 'lb_goto_target', 'lb_glide', 'lb_point', 'lb_point_towards', 'lb_change_x', 'lb_set_x', 'lb_change_y', 'lb_set_y', 'lb_bounce', 'lb_rot_style', 'lb_x', 'lb_y', 'lb_dir'].map(k) },
-      { kind: 'category', name: 'المظهر', colour: C.looks, contents: ['lb_say', 'lb_say_secs', 'lb_think', 'lb_think_secs', 'lb_show', 'lb_hide', 'lb_change_size', 'lb_set_size', 'lb_set_costume', 'lb_next_costume', 'lb_set_backdrop', 'lb_next_backdrop'].map(k) },
+      { kind: 'category', name: 'المظهر', colour: C.looks, contents: ['lb_say', 'lb_say_secs', 'lb_think', 'lb_think_secs', 'lb_show', 'lb_hide', 'lb_change_size', 'lb_set_size', 'lb_effect_change', 'lb_effect_set', 'lb_effect_clear', 'lb_layer', 'lb_set_costume', 'lb_next_costume', 'lb_set_backdrop', 'lb_next_backdrop'].map(k) },
       { kind: 'category', name: 'الصوت', colour: C.sound, contents: ['lb_tone', 'lb_drum'].map(k) },
       { kind: 'category', name: 'القلم', colour: C.pen, contents: ['lb_pen_down', 'lb_pen_up', 'lb_pen_color', 'lb_pen_size', 'lb_stamp', 'lb_clear'].map(k) },
       { kind: 'category', name: 'الاستشعار', colour: C.sensing, contents: ['lb_ask', 'lb_answer', 'lb_mouse_x', 'lb_mouse_y', 'lb_key_pressed', 'lb_touching', 'lb_distance', 'lb_timer', 'lb_reset_timer'].map(k) },
@@ -3410,10 +3553,10 @@ return Blockly.Msg;
     let ac = null;
     function ensure() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); return ac; }
     return {
-      playTone: function (freq, secs) {
+      playTone: function (freq, secs, inst) {
         try {
           const a = ensure(), o = a.createOscillator(), g = a.createGain();
-          o.type = 'sine'; o.frequency.value = freq;
+          o.type = inst || 'sine'; o.frequency.value = freq;
           g.gain.setValueAtTime(0.18, a.currentTime);
           g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + secs);
           o.connect(g); g.connect(a.destination);
@@ -3457,6 +3600,7 @@ return Blockly.Msg;
 
   const input = { mouseX: 0, mouseY: 0, keys: new Set() };
   const rt = new RT.Runtime({ audio: audio, asker: asker, input: input, onchange: draw });
+  window.__rt = rt; // for debugging
 
   // ===== رسم الأزياء (رسوم vector خاصة بنا، لا صور من سكراتش) =====
   const COSTUME_PAINTERS = {
@@ -3569,10 +3713,16 @@ return Blockly.Msg;
     c.closePath();
   }
   const images = {}; // 'img:الاسم' -> HTMLImageElement
-  function drawCostume(c, costume, x, y, dirDeg, sizePct, rotStyle) {
+  function drawCostume(c, costume, x, y, dirDeg, sizePct, rotStyle, effects) {
     const s = 30 * sizePct / 100;
     c.save();
     c.translate(x, y);
+    if (effects && (effects.color || effects.ghost)) {
+      const f = [];
+      if (effects.color) f.push('hue-rotate(' + effects.color + 'deg)');
+      if (effects.ghost) f.push('opacity(' + (100 - effects.ghost) + '%)');
+      try { c.filter = f.join(' '); } catch (e) {}
+    }
     let ang = 0;
     if (rotStyle === 'all') ang = (dirDeg - 90) * Math.PI / 180;
     else if (rotStyle === 'leftright' && (dirDeg > 90 || dirDeg < -90)) c.scale(-1, 1);
@@ -3603,7 +3753,14 @@ return Blockly.Msg;
   function sy(y) { return H / 2 - y; }
 
   function draw() {
-    (BACKDROP_PAINTERS[rt.backdrop] || BACKDROP_PAINTERS.white)(ctx);
+    if (rt.backdrop.indexOf('img:') === 0 && images[rt.backdrop] && images[rt.backdrop].complete) {
+      const im = images[rt.backdrop];
+      const k = Math.max(W / im.width, H / im.height);
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+      ctx.drawImage(im, (W - im.width * k) / 2, (H - im.height * k) / 2, im.width * k, im.height * k);
+    } else {
+      (BACKDROP_PAINTERS[rt.backdrop] || BACKDROP_PAINTERS.white)(ctx);
+    }
     const penKey = rt.penStrokes.reduce(function (n2, s2) { return n2 + s2.points.length; }, 0) + '/' + rt.penStrokes.length + '/' + rt.stamps.length;
     if (penKey !== lastPenKey || penDirty) {
       pctx.clearRect(0, 0, W, H);
@@ -3616,13 +3773,13 @@ return Blockly.Msg;
         if (st.points.length === 1) pctx.lineTo(sx(st.points[0][0]) + 0.01, sy(st.points[0][1]));
         pctx.stroke();
       });
-      rt.stamps.forEach(function (st2) { drawCostume(pctx, st2.costume, sx(st2.x), sy(st2.y), st2.dir, st2.size, 'all'); });
+      rt.stamps.forEach(function (st2) { drawCostume(pctx, st2.costume, sx(st2.x), sy(st2.y), st2.dir, st2.size, 'all', st2.effects); });
       lastPenKey = penKey; penDirty = false;
     }
     ctx.drawImage(penCanvas, 0, 0);
     rt.sprites.forEach(function (s) {
       if (!s.visible) return;
-      drawCostume(ctx, s.costume, sx(s.x), sy(s.y), s.dir, s.size, s.rotationStyle);
+      drawCostume(ctx, s.costume, sx(s.x), sy(s.y), s.dir, s.size, s.rotationStyle, s.effects);
       if (s.bubble) {
         const bx = sx(s.x) + 20, by = sy(s.y) - s.radius() - 46;
         const text = s.bubble.text;
@@ -3642,8 +3799,26 @@ return Blockly.Msg;
     const r = canvas.getBoundingClientRect();
     input.mouseX = Math.round((e.clientX - r.left) * (W / r.width) - W / 2);
     input.mouseY = Math.round(H / 2 - (e.clientY - r.top) * (H / r.height));
+    if (dragSprite) {
+      dragMoved = true;
+      dragSprite.x = input.mouseX;
+      dragSprite.y = input.mouseY;
+      draw();
+    }
   });
+  let dragSprite = null, dragMoved = false;
+  canvas.addEventListener('mousedown', function (e) {
+    const r = canvas.getBoundingClientRect();
+    const mx = (e.clientX - r.left) * (W / r.width) - W / 2;
+    const my = H / 2 - (e.clientY - r.top) * (H / r.height);
+    for (let i = rt.sprites.length - 1; i >= 0; i--) {
+      const s = rt.sprites[i];
+      if (s.visible && Math.hypot(mx - s.x, my - s.y) <= s.radius() + 6) { dragSprite = s; dragMoved = false; break; }
+    }
+  });
+  window.addEventListener('mouseup', function () { setTimeout(function () { dragSprite = null; }, 0); });
   canvas.addEventListener('click', function (e) {
+    if (dragMoved) { dragMoved = false; return; }
     const r = canvas.getBoundingClientRect();
     const mx = (e.clientX - r.left) * (W / r.width) - W / 2;
     const my = H / 2 - (e.clientY - r.top) * (H / r.height);
@@ -3681,8 +3856,18 @@ return Blockly.Msg;
     statusEl.textContent = t;
     statusEl.style.color = ok === false ? '#dc2626' : '#475569';
   }
+  const HATS = ['lb_flag', 'lb_key', 'lb_click', 'lb_recv', 'lb_backdrop_event', 'lb_clone_start'];
   function currentCode() {
-    return jg.workspaceToCode(ws);
+    jg.init(ws);
+    let code = '';
+    let orphans = 0;
+    ws.getTopBlocks(true).forEach(function (b) {
+      if (b.type.indexOf('lb_') === 0 && HATS.indexOf(b.type) < 0) { orphans++; return; }
+      code += jg.blockToCode(b);
+    });
+    code = jg.finish(code);
+    if (orphans > 0) setStatus('تنبيه: ' + orphans + ' لبنة غير متصلة بقبعة حدث لن تعمل');
+    return code;
   }
   async function run() {
     rt.clearHandlers();
@@ -3746,7 +3931,10 @@ return Blockly.Msg;
       d.addEventListener('click', function () {
         bar.querySelectorAll('.spr').forEach(function (n) { n.classList.remove('sel'); });
         d.classList.add('sel');
+        selectedId = s.id;
+        showProps();
       });
+      if (s.id === selectedId) d.classList.add('sel');
       bar.insertBefore(d, document.getElementById('addspr'));
     });
   }
@@ -3837,6 +4025,127 @@ return Blockly.Msg;
     rt.loadState({ backdrop: 'sky', sprites: [{ name: 'روبوت 1', costumes: ['robot'] }] });
     localStorage.removeItem('labbanat');
     refreshSprites(); draw();
+  });
+
+  // ===== لوحة خصائص الكائن =====
+  let selectedId = null;
+  function selectedSprite() {
+    return rt.sprites.find(function (s) { return s.id === selectedId; }) || null;
+  }
+  function showProps() {
+    const s = selectedSprite();
+    const p = document.getElementById('props');
+    if (!s) { p.style.display = 'none'; return; }
+    p.style.display = 'flex';
+    document.getElementById('pname').value = s.name;
+    document.getElementById('px').value = Math.round(s.x);
+    document.getElementById('py').value = Math.round(s.y);
+    document.getElementById('pdir').value = Math.round(s.dir);
+    document.getElementById('psize').value = Math.round(s.size);
+    document.getElementById('pvis').checked = s.visible;
+  }
+  function bindProp(id, fn) {
+    document.getElementById(id).addEventListener('change', function (e) {
+      const s = selectedSprite();
+      if (!s) return;
+      fn(s, e.target);
+      draw(); refreshSprites();
+    });
+  }
+  bindProp('pname', function (s, el) { s.name = el.value || s.name; });
+  bindProp('px', function (s, el) { s.x = parseFloat(el.value) || 0; });
+  bindProp('py', function (s, el) { s.y = parseFloat(el.value) || 0; });
+  bindProp('pdir', function (s, el) { s.dir = RT.normDir(parseFloat(el.value) || 0); });
+  bindProp('psize', function (s, el) { s.size = Math.max(5, parseFloat(el.value) || 100); });
+  bindProp('pvis', function (s, el) { s.visible = el.checked; });
+  document.getElementById('pdup').addEventListener('click', function () {
+    const s = selectedSprite();
+    if (!s) return;
+    const c = rt.addSprite({ name: s.name + ' نسخة', x: s.x + 30, y: s.y - 30, dir: s.dir, size: s.size, costumes: s.costumes.slice() });
+    c.costumeIndex = s.costumeIndex;
+    selectedId = c.id;
+    refreshSprites(); showProps(); draw();
+  });
+
+  // ===== محرر الرسم (ارسم زياً) =====
+  const paintcv = document.getElementById('paintcv');
+  const pctx2 = paintcv.getContext('2d');
+  let brushColor = '#0f172a', erasing = false, painting = false;
+  const PALETTE = ['#0f172a', '#ffffff', '#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', '#92400e'];
+  const pal = document.getElementById('pal');
+  PALETTE.forEach(function (col, i) {
+    const d = document.createElement('div');
+    d.className = 'sw' + (i === 0 ? ' sel' : '');
+    d.style.background = col;
+    d.addEventListener('click', function () {
+      brushColor = col; erasing = false;
+      pal.querySelectorAll('.sw').forEach(function (n) { n.classList.remove('sel'); });
+      d.classList.add('sel');
+    });
+    pal.appendChild(d);
+  });
+  function paintDot(e) {
+    const r = paintcv.getBoundingClientRect();
+    const x = (e.clientX - r.left) * (280 / r.width);
+    const y = (e.clientY - r.top) * (280 / r.height);
+    pctx2.globalCompositeOperation = erasing ? 'destination-out' : 'source-over';
+    pctx2.fillStyle = brushColor;
+    pctx2.beginPath();
+    pctx2.arc(x, y, document.getElementById('brush').value / 2, 0, 7);
+    pctx2.fill();
+  }
+  paintcv.addEventListener('pointerdown', function (e) { painting = true; paintDot(e); });
+  paintcv.addEventListener('pointermove', function (e) { if (painting) paintDot(e); });
+  window.addEventListener('pointerup', function () { painting = false; });
+  document.getElementById('eraser').addEventListener('click', function () {
+    erasing = !erasing;
+    document.getElementById('eraser').style.background = erasing ? '#fca5a5' : '';
+  });
+  document.getElementById('paintclear').addEventListener('click', function () { pctx2.clearRect(0, 0, 280, 280); });
+  document.getElementById('paintbtn').addEventListener('click', function () {
+    document.getElementById('paint').style.display = 'flex';
+  });
+  document.getElementById('paintclose').addEventListener('click', function () {
+    document.getElementById('paint').style.display = 'none';
+  });
+  let drawCount = 0;
+  document.getElementById('paintsave').addEventListener('click', function () {
+    drawCount++;
+    const key = 'img:رسمة ' + drawCount;
+    const im = new Image();
+    im.onload = function () {
+      images[key] = im;
+      const s = rt.addSprite({ costumes: [key], name: 'رسمة ' + drawCount });
+      selectedId = s.id;
+      document.getElementById('paint').style.display = 'none';
+      pctx2.clearRect(0, 0, 280, 280);
+      refreshSprites(); showProps(); draw();
+    };
+    im.src = paintcv.toDataURL('image/png');
+  });
+
+  // ===== خلفية من صورة =====
+  const bgfile = document.createElement('input');
+  bgfile.type = 'file'; bgfile.accept = 'image/*'; bgfile.style.display = 'none';
+  document.body.appendChild(bgfile);
+  document.getElementById('bgbtn').addEventListener('click', function () { bgfile.click(); });
+  bgfile.addEventListener('change', function (e) {
+    const f = e.target.files[0];
+    if (!f) return;
+    const rd = new FileReader();
+    rd.onload = function () {
+      const im = new Image();
+      im.onload = function () {
+        const key = 'img:' + f.name;
+        images[key] = im;
+        if (rt.backdrops.indexOf(key) < 0) rt.backdrops.push(key);
+        rt.backdrop = key;
+        draw();
+      };
+      im.src = rd.result;
+    };
+    rd.readAsDataURL(f);
+    e.target.value = '';
   });
 
   // استعادة آخر عمل
