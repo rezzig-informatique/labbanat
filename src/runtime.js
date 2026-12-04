@@ -95,7 +95,9 @@
       this.onchange = opts.onchange || null;
       this.answer = '';
       this.vars = {};        // قيم المتغيرات والقوائم (مفتاحها معرّف المتغير في Blockly)
+      this._watcherFired = {}; // مفاتيح مراقبة الأحداث التي أُطلقت
       this.monitors = {};    // معرّف متغير -> true إذا كان عداده ظاهراً على المسرح
+      this.monitorMode = {}; // معرّف متغير -> {mode:'slider', min, max} لعرض المنزلق
       this.monitorPos = {};  // معرّف متغير -> {x, y} موضع العداد على المسرح (نسبة 0..1)
       this.imageData = {};   // 'img:الاسم' -> dataURL للصور المرفوعة والمرسومة (تُحفظ مع المشروع)
     }
@@ -119,7 +121,7 @@
     on(event, fn) {
       (this.handlers[event] = this.handlers[event] || []).push(fn);
     }
-    clearHandlers() { this.handlers = {}; }
+    clearHandlers() { this.handlers = {}; this._watcherFired = {}; }
     _launch(fn, sprite) {
       this.running++;
       const self = this;
@@ -152,6 +154,7 @@
       this.penStrokes = [];
       this.stamps = [];
       this.changed();
+      this._startWatchers();
       const proms = this.emit('flag');
       await Promise.all(proms);
     }
@@ -168,6 +171,7 @@
     async tick() {
       this.tickCount++;
       if (this.stopped) throw new StopScript();
+      this._checkWatchers();
       this.changed();
       if (this.testMode) return;
       if (this.speed >= 0.99) { await frame(); return; }
@@ -329,6 +333,23 @@
       await this.tick();
     }
     async setPenColor(s, c) { s.pen.color = String(c || '#000000'); await this.tick(); }
+    async setPenHue(s, h) {
+      // درجة اللون 0..360 -> لون كامل التشبع والسطوع
+      let H = num(h, 0) % 360; if (H < 0) H += 360;
+      const f = function (n) {
+        const k = (n + H / 30) % 12;
+        const a = 0.5 * 1; // chroma عند S=1,L=0.5
+        const c = 0.5 - Math.max(-0.5, Math.min(k - 3, 9 - k, 0.5));
+        return Math.round(c * 255);
+      };
+      s.pen.color = '#' + [f(0), f(8), f(4)].map(function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+      await this.tick();
+    }
+    async setPenRGB(s, r, g, b) {
+      const c = function (x) { return Math.max(0, Math.min(255, Math.round(num(x, 0)))); };
+      s.pen.color = '#' + [c(r), c(g), c(b)].map(function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+      await this.tick();
+    }
     async setPenSize(s, v) { s.pen.size = Math.max(1, Math.min(100, num(v, 3))); await this.tick(); }
     async stamp(s) {
       this.stamps.push({ costume: s.costume, x: s.x, y: s.y, dir: s.dir, size: s.size,
@@ -395,6 +416,22 @@
       return this.input.keys.has(key);
     }
     mouseX() { return this.input.mouseX; }
+    mouseDown() { return !!this.input.mouseDown; }
+    touchingColor(s, hex) { return this.colorProbe ? this.colorProbe(s, hex, null) : false; }
+    colorTouchingColor(s, hex1, hex2) { return this.colorProbe ? this.colorProbe(s, hex1, hex2) : false; }
+    daysSince2000() { return (Date.now() - Date.UTC(2000, 0, 1)) / 86400000; }
+    spriteProp(target, prop) {
+      const s = this.sprites.find(function (x) { return x.name === target; }) || this.sprites[0];
+      if (!s) return '';
+      if (prop === 'x') return Math.round(s.x);
+      if (prop === 'y') return Math.round(s.y);
+      if (prop === 'dir') return Math.round(s.dir);
+      if (prop === 'size') return Math.round(s.size);
+      if (prop === 'costume') return (s.costumeIndex || 0) + 1;
+      if (prop === 'name') return s.name;
+      return '';
+    }
+    async setDragMode(s, mode) { s.draggable = mode !== 'nodrag'; await this.tick(); }
     mouseY() { return this.input.mouseY; }
     touching(s, target) {
       if (target === 'edge') {
@@ -414,11 +451,61 @@
       return Math.round(Math.hypot(t[0] - s.x, t[1] - s.y) * 10) / 10;
     }
     timer() { return Math.round((now() - this.timerStart) / 100) / 10; }
+    currentNow(part) {
+      const d = new Date();
+      switch (part) {
+        case 'year': return d.getFullYear();
+        case 'month': return d.getMonth() + 1;
+        case 'day': return d.getDate();
+        case 'hour': return d.getHours();
+        case 'minute': return d.getMinutes();
+        case 'second': return d.getSeconds();
+        case 'weekday': return d.getDay() + 1; // 1 = الأحد
+        default: return 0;
+      }
+    }
+    _checkWatchers() {
+      if (this.stopped) return;
+      const keys = Object.keys(this.handlers);
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        if (k.indexOf('when:timer:') !== 0) continue;
+        const thr = parseFloat(k.slice(11));
+        if (isNaN(thr)) continue;
+        const t = this.timer();
+        if (t > thr && !this._watcherFired[k]) {
+          this._watcherFired[k] = true;
+          this.emit(k);
+        } else if (t <= thr && this._watcherFired[k]) {
+          delete this._watcherFired[k];
+        }
+      }
+    }
+    listGet(id) {
+      if (!Array.isArray(this.vars[id])) this.vars[id] = [];
+      return this.vars[id];
+    }
+
+    async setMonitor(varId, on) {
+      if (!varId) { await this.tick(); return; }
+      if (on) this.monitors[varId] = true; else delete this.monitors[varId];
+      this.changed();
+      await this.tick();
+    }
     async resetTimer() { this.timerStart = now(); await this.tick(); }
 
     // ---------- الإيقاف ----------
     async stopThis() { throw new StopScript(); }
-    stopAll() { this.stopped = true; }
+    stopAll() { this.stopped = true; this._stopWatcherLoop(); }
+    _startWatchers() {
+      this._stopWatcherLoop();
+      if (this.testMode) return;
+      const self = this;
+      this._watcherTimer = setInterval(function () { self._checkWatchers(); }, 100);
+    }
+    _stopWatcherLoop() {
+      if (this._watcherTimer) { clearInterval(this._watcherTimer); this._watcherTimer = null; }
+    }
 
     // ---------- المؤثرات ----------
     async changeEffect(s, name, d) {
@@ -479,6 +566,7 @@
         backdrops: this.backdrops.slice(),
         vars: Object.assign({}, this.vars),
         monitors: Object.assign({}, this.monitors),
+        monitorMode: JSON.parse(JSON.stringify(this.monitorMode)),
         monitorPos: JSON.parse(JSON.stringify(this.monitorPos)),
         imageData: Object.assign({}, this.imageData),
         volume: this.volume,
@@ -501,6 +589,7 @@
       if (data.backdrops && data.backdrops.length) this.backdrops = data.backdrops.slice();
       this.vars = Object.assign({}, data.vars || {});
       this.monitors = Object.assign({}, data.monitors || {});
+      this.monitorMode = Object.assign({}, data.monitorMode || {});
       this.monitorPos = JSON.parse(JSON.stringify(data.monitorPos || {}));
       this.imageData = Object.assign({}, data.imageData || {});
       this.volume = (data.volume === undefined) ? 100 : Math.max(0, Math.min(100, num(data.volume, 100)));

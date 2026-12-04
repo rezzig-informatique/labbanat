@@ -20,6 +20,8 @@
     ['دخول', 'Enter']
   ];
 
+  const SEARCH = [];
+
   function defineBlocks(Blockly, rt) {
 
     function spriteOpts() {
@@ -82,6 +84,7 @@
     hat('lb_key', '⌨️ عند ضغط مفتاح %1 %2 %3', C.events,
       [{ type: 'field_dropdown', name: 'KEY', options: KEY_OPTS }, DUMMY(), { type: 'input_statement', name: 'DO' }]);
     hat('lb_click', '🖱️ عند النقر على هذا الكائن %1 %2', C.events, [DUMMY(), { type: 'input_statement', name: 'DO' }]);
+    hat('lb_stage_click', '🖱️ عند النقر على المسرح %1 %2', C.events, [DUMMY(), { type: 'input_statement', name: 'DO' }]);
     hat('lb_recv', '📢 عند استلام رسالة %1 %2 %3', C.events,
       [{ type: 'field_input', name: 'MSG', text: 'رسالة' }, DUMMY(), { type: 'input_statement', name: 'DO' }]);
     stack('lb_send', '📢 أرسل رسالة %1', C.events, [{ type: 'field_input', name: 'MSG', text: 'رسالة' }]);
@@ -154,6 +157,8 @@
       ['أسود', '#000000'], ['أبيض', '#ffffff']
     ] }]);
     stack('lb_pen_size', '📏 حجم القلم %1', C.pen, [N('SIZE')]);
+    stack('lb_pen_hue', '🌈 لون القلم درجة اللون %1', C.pen, [N('H')]);
+    stack('lb_pen_rgb', '🎛️ لون القلم أحمر %1 أخضر %2 أزرق %3', C.pen, [N('R'), N('G'), N('B')]);
     stack('lb_stamp', '🖼️ ختم', C.pen);
     stack('lb_clear', '🧽 امسح كل الرسوم', C.pen);
 
@@ -174,6 +179,21 @@
     // ===== الاستشعار =====
     stack('lb_ask', '❓ اسأل %1 وانتظر', C.sensing, [T('Q')]);
     val('lb_answer', 'الإجابة', C.sensing, [], 'String');
+    val('lb_mouse_down', 'هل زر الفأرة مضغوط؟', C.sensing, [], 'Boolean');
+    stack('lb_drag_mode', '🖐️ اجعل هذا الكائن %1', C.motion, [{ type: 'field_dropdown', name: 'MODE', options: [['قابلاً للسحب', 'drag'], ['غير قابل للسحب', 'nodrag']] }]);
+    val('lb_days2000', '📆 أيام منذ عام 2000', C.sensing, [], 'Number');
+    const SENSOR_COLORS = [
+      ['أحمر', '#ef4444'], ['أخضر', '#22c55e'], ['أزرق', '#3b82f6'], ['أصفر', '#eab308'],
+      ['برتقالي', '#f97316'], ['بنفسجي', '#a855f7'], ['وردي', '#ec4899'], ['بني', '#92400e'],
+      ['أبيض', '#ffffff'], ['أسود', '#111827'], ['رمادي', '#94a3b8']
+    ];
+    val('lb_touching_color', '🎨 هل يلامس اللون %1؟', C.sensing, [{ type: 'field_dropdown', name: 'COLOR', options: SENSOR_COLORS }], 'Boolean');
+    val('lb_color_touching', '🎨 هل اللون %1 يلامس اللون %2؟', C.sensing,
+      [{ type: 'field_dropdown', name: 'COLOR', options: SENSOR_COLORS },
+       { type: 'field_dropdown', name: 'COLOR2', options: SENSOR_COLORS }], 'Boolean');
+    val('lb_sprite_prop', '%1 من الكائن %2', C.sensing,
+      [{ type: 'field_dropdown', name: 'PROP', options: [['س', 'x'], ['ص', 'y'], ['الاتجاه', 'dir'], ['الحجم', 'size'], ['رقم الزي', 'costume'], ['الاسم', 'name']] },
+       { type: 'field_dropdown', name: 'TARGET', options: spriteOpts }]);
     val('lb_mouse_x', 'س للفأرة', C.sensing, [], 'Number');
     val('lb_mouse_y', 'ص للفأرة', C.sensing, [], 'Number');
     val('lb_key_pressed', 'المفتاح %1 مضغوط؟', C.sensing, [{ type: 'field_dropdown', name: 'KEY', options: KEY_OPTS }], 'Boolean');
@@ -181,10 +201,40 @@
     val('lb_distance', 'المسافة إلى %1', C.sensing, [{ type: 'field_dropdown', name: 'TARGET', options: touchOpts }], 'Number');
     val('lb_timer', 'المؤقت', C.sensing, [], 'Number');
     stack('lb_reset_timer', '⏲️ صفّر المؤقت', C.sensing);
+    val('lb_current', '🕐 الآن: %1', C.sensing, [{ type: 'field_dropdown', name: 'PART', options: [
+      ['السنة', 'year'], ['الشهر', 'month'], ['اليوم', 'day'], ['الساعة', 'hour'],
+      ['الدقيقة', 'minute'], ['الثانية', 'second'], ['يوم الأسبوع', 'weekday']
+    ] }], 'Number');
+    hat('lb_when_timer', '⏰ عندما يتجاوز المؤقت %1 %2 %3', C.events,
+      [N('SECS'), DUMMY(), { type: 'input_statement', name: 'DO' }]);
+    // إظهار/إخفاء عدادات المتغيرات (تُضاف لفئة المتغيرات ديناميكياً من التطبيق)
+    stack('lb_show_monitor', '👁️ أظهر عداد %1', '#ef4444', [{ type: 'field_variable', name: 'VAR' }]);
+    stack('lb_hide_monitor', '🚫 اخفِ عداد %1', '#ef4444', [{ type: 'field_variable', name: 'VAR' }]);
+
+    // ===== القوائم (أسلوب سكراتش: لبنات عربية مخصصة) =====
+    const LISTVAR = function () { return { type: 'field_variable', name: 'LIST', variableTypes: ['list'], defaultType: 'list' }; };
+    stack('lb_list_add', '📥 أضف %1 إلى %2', '#8b5cf6', [T('VALUE'), LISTVAR()]);
+    stack('lb_list_delete', '🗑️ احذف العنصر %1 من %2', '#8b5cf6', [N('NUM'), LISTVAR()]);
+    stack('lb_list_delete_all', '🧹 احذف كل عناصر %1', '#8b5cf6', [LISTVAR()]);
+    stack('lb_list_insert', '📥 أدرج %1 في الموضع %2 من %3', '#8b5cf6', [T('VALUE'), N('NUM'), LISTVAR()]);
+    stack('lb_list_replace', '✏️ استبدل العنصر %1 من %2 بـ %3', '#8b5cf6', [N('NUM'), LISTVAR(), T('VALUE')]);
+    val('lb_list_item', '🔢 العنصر %1 من %2', '#8b5cf6', [N('NUM'), LISTVAR()]);
+    val('lb_list_index', '🔎 موضع %1 في %2', '#8b5cf6', [T('VALUE'), LISTVAR()]);
+    val('lb_list_length', '📏 طول %1', '#8b5cf6', [LISTVAR()], 'Number');
+    val('lb_list_contains', '❓ هل %1 تحتوي على %2؟', '#8b5cf6', [LISTVAR(), T('VALUE')], 'Boolean');
     stack('lb_pad_show', '🎮 أظهر أزرار اللمس على المسرح', C.sensing);
     stack('lb_pad_hide', '🎮 أخفِ أزرار اللمس', C.sensing);
 
     Blockly.defineBlocksWithJsonArray(json);
+    // فهرس بحث اللبنات: نوع + نص عربي مبسّط (تستخدمه خانة البحث في الواجهة)
+    SEARCH.length = 0;
+    json.forEach(function (j) {
+      SEARCH.push({
+        type: j.type,
+        text: String(j.message0 || '').replace(/%\d+/g, ' ').replace(/\s+/g, ' ').trim(),
+        colour: j.colour
+      });
+    });
 
     // ===== المولدات =====
     const jg = Blockly.JavaScript || (typeof javascript !== 'undefined' ? javascript.javascriptGenerator : null);
@@ -197,6 +247,7 @@
     F['lb_flag'] = function (b) { return "__rt.on('flag', async function(__s) {\n" + st(b, 'DO') + '});\n'; };
     F['lb_key'] = function (b) { return "__rt.on('key:" + b.getFieldValue('KEY') + "', async function(__s) {\n" + st(b, 'DO') + '});\n'; };
     F['lb_click'] = function (b) { return "__rt.on('click:' + __s.id, async function(__s) {\n" + st(b, 'DO') + '});\n'; };
+    F['lb_stage_click'] = function (b) { return "__rt.on('stageclick', async function(__s) {\n" + st(b, 'DO') + '});\n'; };
     F['lb_recv'] = function (b) { return '__rt.on(' + JSON.stringify('broadcast:' + b.getFieldValue('MSG')) + ', async function(__s) {\n' + st(b, 'DO') + '});\n'; };
     F['lb_send'] = function (b) { return 'await __rt.broadcast(' + JSON.stringify(b.getFieldValue('MSG')) + ');\n'; };
     F['lb_send_wait'] = function (b) { return 'await __rt.broadcastAndWait(' + JSON.stringify(b.getFieldValue('MSG')) + ');\n'; };
@@ -264,6 +315,8 @@
     F['lb_pen_up'] = function () { return 'await __rt.penUp(__s);\n'; };
     F['lb_pen_color'] = function (b) { return 'await __rt.setPenColor(__s, ' + JSON.stringify(b.getFieldValue('COLOR')) + ');\n'; };
     F['lb_pen_size'] = function (b) { return 'await __rt.setPenSize(__s, ' + v(b, 'SIZE') + ');\n'; };
+    F['lb_pen_hue'] = function (b) { return 'await __rt.setPenHue(__s, ' + v(b, 'H') + ');\n'; };
+    F['lb_pen_rgb'] = function (b) { return 'await __rt.setPenRGB(__s, ' + v(b, 'R') + ', ' + v(b, 'G') + ', ' + v(b, 'B') + ');\n'; };
     F['lb_stamp'] = function () { return 'await __rt.stamp(__s);\n'; };
     F['lb_clear'] = function () { return 'await __rt.clearPen();\n'; };
 
@@ -278,6 +331,16 @@
 
     F['lb_ask'] = function (b) { return 'await __rt.ask(__s, ' + vs(b, 'Q') + ');\n'; };
     F['lb_answer'] = function () { return ['__rt.answer', ORDER_ATOMIC]; };
+    F['lb_mouse_down'] = function () { return ['__rt.mouseDown()', ORDER_ATOMIC]; };
+    F['lb_drag_mode'] = function (b) { return 'await __rt.setDragMode(__s, ' + JSON.stringify(b.getFieldValue('MODE')) + ');\n'; };
+    F['lb_days2000'] = function () { return ['__rt.daysSince2000()', ORDER_ATOMIC]; };
+    F['lb_touching_color'] = function (b) { return ['__rt.touchingColor(__s, ' + JSON.stringify(b.getFieldValue('COLOR')) + ')', ORDER_ATOMIC]; };
+    F['lb_color_touching'] = function (b) {
+      return ['__rt.colorTouchingColor(__s, ' + JSON.stringify(b.getFieldValue('COLOR')) + ', ' + JSON.stringify(b.getFieldValue('COLOR2')) + ')', ORDER_ATOMIC];
+    };
+    F['lb_sprite_prop'] = function (b) {
+      return ['__rt.spriteProp(' + JSON.stringify(b.getFieldValue('TARGET')) + ', ' + JSON.stringify(b.getFieldValue('PROP')) + ')', ORDER_ATOMIC];
+    };
     F['lb_mouse_x'] = function () { return ['__rt.mouseX()', ORDER_ATOMIC]; };
     F['lb_mouse_y'] = function () { return ['__rt.mouseY()', ORDER_ATOMIC]; };
     F['lb_key_pressed'] = function (b) { return ['__rt.keyPressed(' + JSON.stringify(b.getFieldValue('KEY')) + ')', ORDER_ATOMIC]; };
@@ -285,6 +348,87 @@
     F['lb_distance'] = function (b) { return ['__rt.distanceTo(__s, ' + JSON.stringify(b.getFieldValue('TARGET')) + ')', ORDER_ATOMIC]; };
     F['lb_timer'] = function () { return ['__rt.timer()', ORDER_ATOMIC]; };
     F['lb_reset_timer'] = function () { return 'await __rt.resetTimer();\n'; };
+    F['lb_current'] = function (b) { return ['__rt.currentNow(' + JSON.stringify(b.getFieldValue('PART')) + ')', ORDER_ATOMIC]; };
+    F['lb_when_timer'] = function (b) { return "__rt.on('when:timer:' + (" + v(b, 'SECS') + "), async function(__s) {\n" + st(b, 'DO') + '});\n'; };
+    F['lb_show_monitor'] = function (b) { return 'await __rt.setMonitor(' + JSON.stringify(b.getFieldValue('VAR')) + ', true);\n'; };
+    F['lb_hide_monitor'] = function (b) { return 'await __rt.setMonitor(' + JSON.stringify(b.getFieldValue('VAR')) + ', false);\n'; };
+
+    // مولدات القوائم — دلالات سكراتش: الفهرس يبدأ من 1، والخارج عن المدى لا يفعل شيئاً
+    function listExpr(b) { return '__rt.listGet(' + JSON.stringify(b.getFieldValue('LIST')) + ')'; }
+    F['lb_list_add'] = function (b, g) {
+      return listExpr(b) + '.push(' + (g.valueToCode(b, 'VALUE', NONE_O) || "''") + ');\n';
+    };
+    F['lb_list_delete'] = function (b, g) {
+      return 'var __L = ' + listExpr(b) + ', __i = Math.round(' + (g.valueToCode(b, 'NUM', NONE_O) || '0') + ');\n' +
+        'if (__i >= 1 && __i <= __L.length) __L.splice(__i - 1, 1);\n';
+    };
+    F['lb_list_delete_all'] = function (b) { return listExpr(b) + '.length = 0;\n'; };
+    F['lb_list_insert'] = function (b, g) {
+      return 'var __L = ' + listExpr(b) + ', __i = Math.round(' + (g.valueToCode(b, 'NUM', NONE_O) || '0') + ');\n' +
+        'if (__i >= 1 && __i <= __L.length + 1) __L.splice(__i - 1, 0, ' + (g.valueToCode(b, 'VALUE', NONE_O) || "''") + ');\n';
+    };
+    F['lb_list_replace'] = function (b, g) {
+      return 'var __L = ' + listExpr(b) + ', __i = Math.round(' + (g.valueToCode(b, 'NUM', NONE_O) || '0') + ');\n' +
+        'if (__i >= 1 && __i <= __L.length) __L[__i - 1] = ' + (g.valueToCode(b, 'VALUE', NONE_O) || "''") + ';\n';
+    };
+    F['lb_list_item'] = function (b, g) {
+      return ['(function () { var __L = ' + listExpr(b) + ', __i = Math.round(' + (g.valueToCode(b, 'NUM', NONE_O) || '0') +
+        '); return (__i >= 1 && __i <= __L.length) ? __L[__i - 1] : ""; })()', 99];
+    };
+    F['lb_list_index'] = function (b, g) {
+      return [listExpr(b) + '.findIndex(function (__x) { return String(__x) === String(' + (g.valueToCode(b, 'VALUE', NONE_O) || "''") + '); }) + 1', 99];
+    };
+    F['lb_list_length'] = function (b) { return [listExpr(b) + '.length', 99]; };
+    F['lb_list_contains'] = function (b, g) {
+      return [listExpr(b) + '.some(function (__x) { return String(__x) === String(' + (g.valueToCode(b, 'VALUE', NONE_O) || "''") + '); })', 99];
+    };
+
+    // لبناتي: إجراءات غير متزامنة — تعريف واستدعاء يقبلان الانتظار والحلقات داخل اللبنة المخصصة
+    function procJsName(defBlock) { return '__proc_' + String(defBlock.id).replace(/[^a-zA-Z0-9]/g, '_'); }
+    function procDefOf(b) {
+      const name = b.getProcedureCall ? b.getProcedureCall() : null;
+      if (!name) return null;
+      const w = b.workspace;
+      let def = (Blockly.Procedures && Blockly.Procedures.getDefinition) ? Blockly.Procedures.getDefinition(name, w) : null;
+      if (!def) {
+        const cand = w.getBlocksByType('procedures_defnoreturn', false).concat(w.getBlocksByType('procedures_defreturn', false));
+        for (let i = 0; i < cand.length; i++) { if (cand[i].getFieldValue('NAME') === name) { def = cand[i]; break; } }
+      }
+      return def;
+    }
+    function procParamNames(def, g) {
+      const models = def.getVarModels ? def.getVarModels() : [];
+      return models.map(function (m) { return g.getVariableName(m.getId()); });
+    }
+    function procCallArgs(b, def, g) {
+      const n = (def.arguments_ || []).length;
+      const out = [];
+      for (let i = 0; i < n; i++) out.push(g.valueToCode(b, 'ARG' + i, NONE_O) || '0');
+      return out;
+    }
+    F['procedures_defnoreturn'] = function (b, g) {
+      const branch = g.statementToCode(b, 'STACK');
+      const params = procParamNames(b, g);
+      return 'async function ' + procJsName(b) + '(__s' + (params.length ? ', ' + params.join(', ') : '') + ') {\n' + branch + '}\n';
+    };
+    F['procedures_defreturn'] = function (b, g) {
+      const branch = g.statementToCode(b, 'STACK');
+      const params = procParamNames(b, g);
+      const ret = g.valueToCode(b, 'RETURN', NONE_O) || '0';
+      return 'async function ' + procJsName(b) + '(__s' + (params.length ? ', ' + params.join(', ') : '') + ') {\n' + branch + 'return ' + ret + ';\n}\n';
+    };
+    F['procedures_callnoreturn'] = function (b, g) {
+      const def = procDefOf(b);
+      if (!def) return '// لبنة غير معرّفة\n';
+      const args = procCallArgs(b, def, g);
+      return 'await ' + procJsName(def) + '(__s' + (args.length ? ', ' + args.join(', ') : '') + ');\n';
+    };
+    F['procedures_callreturn'] = function (b, g) {
+      const def = procDefOf(b);
+      if (!def) return ['0', 99];
+      const args = procCallArgs(b, def, g);
+      return ['await ' + procJsName(def) + '(__s' + (args.length ? ', ' + args.join(', ') : '') + ')', 99];
+    };
 
     // الإجراءات (لبناتي): نجعلها async حتى تعمل اللبنات المتحركة داخلها
     // مولدات التعريف في Blockly تخزن الكود في definitions_ وتعيد null.
@@ -322,8 +466,11 @@
     function isProcParam(block, varId) {
       let p = block.getParent();
       while (p) {
-        if ((p.type === 'procedures_defnoreturn' || p.type === 'procedures_defreturn') &&
-            p.getVars && p.getVars().indexOf(varId) >= 0) return true;
+        if (p.type === 'procedures_defnoreturn' || p.type === 'procedures_defreturn') {
+          const models = p.getVarModels ? p.getVarModels() : [];
+          if (models.some(function (m) { return m.getId() === varId; })) return true;
+          if (!models.length && p.getVars && p.getVars().indexOf(varId) >= 0) return true;
+        }
         p = p.getParent();
       }
       return false;
@@ -374,13 +521,13 @@
   const TOOLBOX = {
     kind: 'categoryToolbox',
     contents: [
-      { kind: 'category', name: 'الأحداث', colour: C.events, contents: ['lb_flag', 'lb_key', 'lb_click', 'lb_recv', 'lb_backdrop_event', 'lb_send', 'lb_send_wait'].map(k) },
+      { kind: 'category', name: 'الأحداث', colour: C.events, contents: ['lb_flag', 'lb_key', 'lb_click', 'lb_stage_click', 'lb_recv', 'lb_backdrop_event', 'lb_when_timer', 'lb_send', 'lb_send_wait'].map(k) },
       { kind: 'category', name: 'التحكم', colour: C.control, contents: ['lb_wait', 'lb_repeat', 'lb_forever', 'lb_if', 'lb_ifelse', 'lb_repeat_until', 'lb_wait_until', 'lb_clone', 'lb_clone_start', 'lb_delete_clone', 'lb_stop'].map(k) },
-      { kind: 'category', name: 'الحركة', colour: C.motion, contents: ['lb_move', 'lb_turn_r', 'lb_turn_l', 'lb_goto', 'lb_goto_target', 'lb_glide', 'lb_point', 'lb_point_towards', 'lb_change_x', 'lb_set_x', 'lb_change_y', 'lb_set_y', 'lb_bounce', 'lb_rot_style', 'lb_x', 'lb_y', 'lb_dir'].map(k) },
+      { kind: 'category', name: 'الحركة', colour: C.motion, contents: ['lb_move', 'lb_turn_r', 'lb_turn_l', 'lb_goto', 'lb_goto_target', 'lb_glide', 'lb_point', 'lb_point_towards', 'lb_change_x', 'lb_set_x', 'lb_change_y', 'lb_set_y', 'lb_bounce', 'lb_rot_style', 'lb_drag_mode', 'lb_x', 'lb_y', 'lb_dir'].map(k) },
       { kind: 'category', name: 'المظهر', colour: C.looks, contents: ['lb_say', 'lb_say_secs', 'lb_think', 'lb_think_secs', 'lb_show', 'lb_hide', 'lb_change_size', 'lb_set_size', 'lb_effect_change', 'lb_effect_set', 'lb_effect_clear', 'lb_layer', 'lb_set_costume', 'lb_next_costume', 'lb_costume_num', 'lb_set_backdrop', 'lb_next_backdrop', 'lb_backdrop_num', 'lb_size'].map(k) },
       { kind: 'category', name: 'الصوت', colour: C.sound, contents: ['lb_tone', 'lb_drum', 'lb_sound_play', 'lb_sound_play_wait', 'lb_stop_sounds', 'lb_set_volume', 'lb_change_volume', 'lb_volume'].map(k) },
-      { kind: 'category', name: 'القلم', colour: C.pen, contents: ['lb_pen_down', 'lb_pen_up', 'lb_pen_color', 'lb_pen_size', 'lb_stamp', 'lb_clear'].map(k) },
-      { kind: 'category', name: 'الاستشعار', colour: C.sensing, contents: ['lb_ask', 'lb_answer', 'lb_mouse_x', 'lb_mouse_y', 'lb_key_pressed', 'lb_touching', 'lb_distance', 'lb_timer', 'lb_reset_timer', 'lb_pad_show', 'lb_pad_hide'].map(k) },
+      { kind: 'category', name: 'القلم', colour: C.pen, contents: ['lb_pen_down', 'lb_pen_up', 'lb_pen_color', 'lb_pen_hue', 'lb_pen_rgb', 'lb_pen_size', 'lb_stamp', 'lb_clear'].map(k) },
+      { kind: 'category', name: 'الاستشعار', colour: C.sensing, contents: ['lb_ask', 'lb_answer', 'lb_mouse_x', 'lb_mouse_down', 'lb_days2000', 'lb_sprite_prop', 'lb_touching_color', 'lb_color_touching', 'lb_mouse_y', 'lb_key_pressed', 'lb_touching', 'lb_distance', 'lb_timer', 'lb_reset_timer', 'lb_current', 'lb_pad_show', 'lb_pad_hide'].map(k) },
       { kind: 'category', name: 'العمليات', colour: '#22c55e', contents: ['math_number', 'text', 'math_arithmetic', 'math_modulo', 'math_random_int', 'math_round', 'math_single', 'logic_compare', 'logic_operation', 'logic_negate', 'logic_boolean', 'text_join', 'text_length', 'text_charAt', 'text_prompt_ext'].map(k) },
       { kind: 'category', name: 'المتغيرات', colour: '#ef4444', custom: 'VARIABLE' },
       { kind: 'category', name: 'القوائم', colour: '#8b5cf6', custom: 'LIST' },
@@ -389,5 +536,5 @@
   };
   function k(t) { return { kind: 'block', type: t }; }
 
-  return { defineBlocks: defineBlocks, TOOLBOX: TOOLBOX };
+  return { defineBlocks: defineBlocks, TOOLBOX: TOOLBOX, SEARCH: SEARCH };
 });
