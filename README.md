@@ -14,6 +14,7 @@
 | ![لبنات الساعة / Clock](docs/screenshots/clock.png) | ![المشاهدون / Watchers](docs/screenshots/watchers.png) |
 | ![القوائم / Lists](docs/screenshots/lists.png) | ![اللبنات المخصصة / Custom blocks](docs/screenshots/customblocks.png) |
 | ![النقر على المسرح / Stage click](docs/screenshots/stageclick.png) | ![خصائص الكائن / Sprite properties](docs/screenshots/spriteprop.png) |
+| ![استشعار الألوان / Color sensing](docs/screenshots/colorsense.png) | |
 
 ## المميزات
 
@@ -48,6 +49,11 @@ npm test             # اختبارات المحرك والتوليد (25 + 16 �
 npm install          # لبناء نسخة سطح المكتب فقط
 npm run dist         # ينتج exe محمول عبر electron-builder
 ```
+
+## الجديد في v1.4
+
+- **استشعار الألوان** 🎨: «هل يلامس اللون؟» و«هل اللون يلامس اللون؟» بفحص حقيقي للبكسلات على المسرح (الخلفية + القلم + الطوابع) — أساس ألعاب المتاهات والسباقات، مثل سكراتش.
+- الكائن المخفي لا يستشعر شيئاً (مثل سكراتش)، والفحص بدقة لوحة الألوان المسماة (تفاوت ±45 لكل قناة).
 
 ## الجديد في v1.3
 
@@ -106,7 +112,7 @@ npm run dist         # ينتج exe محمول عبر electron-builder
 - **مبدّل الخلفيات «🖼️»**: زر بجانب المسرح يغيّر خلفية المسرح فوراً (سماء، ليل، شبكة، رمال، عشب، أبيض، وخلفياتك المرسومة) دون لبنات.
 - إصلاح: زر «🔊 الأصوات» كان لا يفتح لوحة التسجيل في v0.3/v0.4 عند أول نقرة.
 
-## حدود صادقة (v1.3)
+## حدود صادقة (v1.4)
 
 - المشاريع المحفوظة في «مشاريعي» تُخزَّن في متصفح الجهاز نفسه: تبقى بعد إغلاق المتصفح، لكنها خاصة بهذا المتصفح/الجهاز وتُفقد إذا مسحت بيانات الموقع — للأرشفة الدائمة استخدم «💾 حفظ» لتنزيل الملف.
 
@@ -135,6 +141,7 @@ Contains no Scratch code or assets.
 - Run: open `dist/labbanat.html` in Chrome, or use the portable Windows exe (two builds: Win7 SP1+ via Electron 22 / Chromium 108, and Win10/11 via current Electron).
 - Build: `node build.js` (no dependencies), tests: `npm test` (runtime + code-generation suites), desktop: `npm install && npm run dist`.
 - Own code: MIT, by Fateh Rezzig (Rezzig Informatique). Block engine: Blockly 11.2.0 by Google, Apache-2.0 (see NOTICES).
+- v1.4 adds real pixel-level color sensing: "touching color?" and "color touching color?" reporters that scan the actual stage (backdrop + pen + stamps). Hidden sprites sense nothing (Scratch parity). Colors come from a named palette matched with ±45 per-channel tolerance, since this Blockly build has no color-picker field.
 - v1.3 adds a drag-mode block (make this sprite draggable / not draggable), a sprite-property reporter (x, y, direction, size, costume number, name of any sprite), and a days-since-2000 reporter.
 - v1.2 adds the "when stage clicked" event hat (empty-area clicks only, handler runs per sprite with its own context, exact Scratch semantics) and a "mouse down?" boolean reporter.
 - v1.1 makes custom blocks (procedures) truly usable: definitions compile to async functions and calls await them, so انتظر (wait) and loops work inside a custom block without freezing or breaking the program. Procedure arguments resolve correctly and never leak into global variables, and look-alike Arabic names cannot collide internally. Procedures with return values work async too (a bonus over Scratch).
