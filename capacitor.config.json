@@ -1,0 +1,1 @@
+{ "appId": "dz.rezzig.labbanat", "appName": "Labbanat", "webDir": "apk-web", "server": { "androidScheme": "https" }, "android": { "allowMixedContent": false } }
